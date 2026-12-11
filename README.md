@@ -27,8 +27,26 @@ The first implementation reads:
 - `%LOCALAPPDATA%\dsh-pet-mate\character\frames\*.png` (sorted by name).
 
 The manifest's action names map to DSH states: `idle`, `thinking`, `working`,
-`responding`, `waiting`, `success`, `error`, `disconnected`. The
-`DSH_PETMATE_CHARACTER_DIR` environment variable overrides that directory for
+`responding`, `waiting`, `success`, `error`, `disconnected`.
+
+To give one state several animations, make that action an **array of clips**
+or add a `variants` object. One clip is chosen at random each time the state is
+entered:
+
+```json
+"variants": {
+  "idle": [
+    { "frames": ["idle/001.png", "idle/002.png"], "frameDurationMs": 83 },
+    { "frames": ["yawn/001.png", "yawn/002.png"], "frameDurationMs": 100 }
+  ]
+}
+```
+
+The character is transparent on the desktop. Use the mouse wheel over the pet
+to resize it from 80 to 360 px; the size is stored in
+`%LOCALAPPDATA%\dsh-pet-mate\settings.json`.
+
+The `DSH_PETMATE_CHARACTER_DIR` environment variable overrides that directory for
 development. Without an asset the pet shows the placeholder circle.
 
 ## Requirements

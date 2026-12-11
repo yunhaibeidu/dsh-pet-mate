@@ -24,7 +24,7 @@ public sealed class AnimatedCharacter : IDisposable
     private int frameIndex;
     private string? currentAction;
     private string? root;
-    private CharacterManifest? manifest;
+    private Dictionary<string, List<CharacterAction>>? actions;
 
     public AnimatedCharacter(WpfImage image, UIElement placeholder)
     {
@@ -47,16 +47,13 @@ public sealed class AnimatedCharacter : IDisposable
             var manifestPath = Path.Combine(root, "character.json");
             if (File.Exists(manifestPath))
             {
-                var json = File.ReadAllText(manifestPath);
-                manifest = JsonSerializer.Deserialize<CharacterManifest>(
-                    json,
-                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
-                if (manifest?.Actions is { Count: > 0 })
+                var parsed = ParseActions(File.ReadAllText(manifestPath));
+                if (parsed.Count > 0)
                 {
+                    actions = parsed;
                     SetAction("idle");
                     return;
                 }
-                manifest = null;
             }
 
             var gif = Path.Combine(root, "character.gif");
@@ -90,12 +87,13 @@ public sealed class AnimatedCharacter : IDisposable
 
     public void SetAction(string action)
     {
-        if (manifest?.Actions is null || root is null) return;
-        if (!manifest.Actions.TryGetValue(action, out var clip)
-            && !manifest.Actions.TryGetValue("idle", out clip))
+        if (actions is null || root is null) return;
+        if (!actions.TryGetValue(action, out var candidates)
+            && !actions.TryGetValue("idle", out candidates))
         {
             return;
         }
+        if (candidates.Count == 0) return;
         if (string.Equals(currentAction, action, StringComparison.OrdinalIgnoreCase)
             && currentFrames.Length > 0)
         {
@@ -104,6 +102,9 @@ public sealed class AnimatedCharacter : IDisposable
 
         try
         {
+            var clip = candidates.Count == 1
+                ? candidates[0]
+                : candidates[Random.Shared.Next(candidates.Count)];
             LoadClip(action, clip);
         }
         catch
@@ -141,7 +142,7 @@ public sealed class AnimatedCharacter : IDisposable
             bitmap.BeginInit();
             bitmap.CacheOption = BitmapCacheOption.OnLoad;
             bitmap.CreateOptions = BitmapCreateOptions.IgnoreColorProfile;
-            bitmap.DecodePixelWidth = 240;
+            bitmap.DecodePixelWidth = 360;
             bitmap.UriSource = new Uri(full);
             bitmap.EndInit();
             bitmap.Freeze();
@@ -193,7 +194,7 @@ public sealed class AnimatedCharacter : IDisposable
             bitmap.BeginInit();
             bitmap.CacheOption = BitmapCacheOption.OnLoad;
             bitmap.CreateOptions = BitmapCreateOptions.IgnoreColorProfile;
-            bitmap.DecodePixelWidth = 240;
+            bitmap.DecodePixelWidth = 360;
             bitmap.UriSource = new Uri(path);
             bitmap.EndInit();
             bitmap.Freeze();
@@ -251,14 +252,89 @@ public sealed class AnimatedCharacter : IDisposable
         return 100d;
     }
 
-    private sealed class CharacterManifest
+    private static Dictionary<string, List<CharacterAction>> ParseActions(string json)
     {
-        public Dictionary<string, CharacterAction>? Actions { get; set; }
+        var result = new Dictionary<string, List<CharacterAction>>(StringComparer.OrdinalIgnoreCase);
+        using var document = JsonDocument.Parse(json);
+        var rootElement = document.RootElement;
+        if (rootElement.ValueKind != JsonValueKind.Object) return result;
+
+        if (rootElement.TryGetProperty("actions", out var actionsElement)
+            && actionsElement.ValueKind == JsonValueKind.Object)
+        {
+            foreach (var property in actionsElement.EnumerateObject())
+            {
+                var clips = ReadClips(property.Value);
+                if (clips.Count > 0) result[property.Name] = clips;
+            }
+        }
+
+        // Optional: "variants": { "idle": [ {frames...}, {frames...} ] }.
+        if (rootElement.TryGetProperty("variants", out var variantsElement)
+            && variantsElement.ValueKind == JsonValueKind.Object)
+        {
+            foreach (var property in variantsElement.EnumerateObject())
+            {
+                var clips = ReadClips(property.Value);
+                if (clips.Count == 0) continue;
+                if (result.TryGetValue(property.Name, out var existing))
+                    result[property.Name] = [.. existing, .. clips];
+                else
+                    result[property.Name] = clips;
+            }
+        }
+
+        return result;
+    }
+
+    private static List<CharacterAction> ReadClips(JsonElement element)
+    {
+        var clips = new List<CharacterAction>();
+        if (element.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var item in element.EnumerateArray())
+            {
+                if (item.ValueKind != JsonValueKind.Object) continue;
+                var clip = ReadClip(item);
+                if (clip is not null) clips.Add(clip);
+            }
+        }
+        else if (element.ValueKind == JsonValueKind.Object)
+        {
+            var clip = ReadClip(element);
+            if (clip is not null) clips.Add(clip);
+        }
+        return clips;
+    }
+
+    private static CharacterAction? ReadClip(JsonElement element)
+    {
+        if (!element.TryGetProperty("frames", out var framesElement)
+            || framesElement.ValueKind != JsonValueKind.Array)
+        {
+            return null;
+        }
+
+        var frames = framesElement.EnumerateArray()
+            .Where(static value => value.ValueKind == JsonValueKind.String)
+            .Select(static value => value.GetString()!)
+            .Where(static value => value.Length > 0)
+            .ToArray();
+        if (frames.Length == 0) return null;
+
+        var duration = 83;
+        if (element.TryGetProperty("frameDurationMs", out var durationElement)
+            && durationElement.TryGetInt32(out var parsed)
+            && parsed > 0)
+        {
+            duration = parsed;
+        }
+
+        return new CharacterAction { Frames = frames, FrameDurationMs = duration };
     }
 
     private sealed class CharacterAction
     {
-        public string? Type { get; set; }
         public string[]? Frames { get; set; }
         public int FrameDurationMs { get; set; } = 83;
     }

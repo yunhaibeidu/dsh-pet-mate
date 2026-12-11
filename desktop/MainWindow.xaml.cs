@@ -1,3 +1,5 @@
+using System.IO;
+using System.Text.Json;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -6,7 +8,10 @@ namespace DshPetMate.Desktop;
 
 public partial class MainWindow : Window
 {
+    private const double MinCharacterSize = 80;
+    private const double MaxCharacterSize = 360;
     private readonly AnimatedCharacter character;
+    private double characterSize = 120;
     private long? pendingApprovalId;
 
     public MainWindow()
@@ -14,7 +19,67 @@ public partial class MainWindow : Window
         InitializeComponent();
         character = new AnimatedCharacter(CharacterImage, Placeholder);
         character.Load();
+        LoadSettings();
+        ApplyCharacterSize();
         Closed += (_, _) => character.Dispose();
+    }
+
+    private static string SettingsPath => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "dsh-pet-mate",
+        "settings.json");
+
+    private void LoadSettings()
+    {
+        try
+        {
+            if (!File.Exists(SettingsPath)) return;
+            using var document = JsonDocument.Parse(File.ReadAllText(SettingsPath));
+            if (document.RootElement.TryGetProperty("characterSize", out var element)
+                && element.TryGetDouble(out var value))
+            {
+                characterSize = Math.Clamp(value, MinCharacterSize, MaxCharacterSize);
+            }
+        }
+        catch
+        {
+            // A malformed local setting falls back to the default size.
+        }
+    }
+
+    private void SaveSettings()
+    {
+        try
+        {
+            var directory = Path.GetDirectoryName(SettingsPath);
+            if (directory is not null) Directory.CreateDirectory(directory);
+            File.WriteAllText(SettingsPath, JsonSerializer.Serialize(new { characterSize }));
+        }
+        catch
+        {
+            // Resizing is best effort; never take the pet down.
+        }
+    }
+
+    private void ApplyCharacterSize()
+    {
+        CharacterHost.Width = characterSize;
+        CharacterHost.Height = characterSize;
+        Width = Math.Max(240, characterSize + 32);
+    }
+
+    private void Window_MouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (ApprovalPanel.Visibility == Visibility.Visible) return;
+        var next = Math.Clamp(
+            characterSize + (e.Delta > 0 ? 24 : -24),
+            MinCharacterSize,
+            MaxCharacterSize);
+        if (Math.Abs(next - characterSize) < 0.5) return;
+        characterSize = next;
+        ApplyCharacterSize();
+        SaveSettings();
+        e.Handled = true;
     }
 
     public void SetState(string state, string? text)

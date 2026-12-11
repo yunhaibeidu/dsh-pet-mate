@@ -61,6 +61,10 @@ License: MIT, Copyright (c) 2026 yunhaibeidu.
   DSH states to actions: thinking / working / responding / waiting / success /
   error / disconnected. A user character package was copied to
   `%LOCALAPPDATA%\dsh-pet-mate\character`; runtime installed, restart pending.
+- Character actions accept arrays or a `variants` object; one clip is chosen
+  randomly per state entry. The card background is transparent, and the mouse
+  wheel resizes the character 80–360 px (persisted in local `settings.json`).
+  Self-contained runtime rebuilt and installed; restart pending.
 
 ## Decisions
 
