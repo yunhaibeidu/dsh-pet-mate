@@ -72,13 +72,13 @@ export class StatusBridge {
       const chunk = readRecord(readRecord(event, 'data'), 'chunk')
       if (readString(chunk, 'type') === 'text-delta') {
         this.touch(sessionId)
-        this.publish('working', '输出中…')
+        this.publish('working', '回复中…')
       }
       return
     }
     if (type === 'assistant/message') {
       this.touch(sessionId)
-      this.publish('working', '输出中…')
+      this.publish('working', '回复中…')
       return
     }
     if (type === 'turn/end') {
@@ -102,7 +102,7 @@ export class StatusBridge {
     const text = readString(chunk, 'text')
     if (text === undefined || text.length === 0) return
     this.touch(sessionId)
-    this.publish('working', '输出中…')
+    this.publish('working', '回复中…')
   }
 
   private touch(sessionId: string): void {

@@ -37,7 +37,7 @@ test('maps visible assistant chunks to outputting', () => {
     frame: { type: 'chunk', chunk: { type: 'text-delta', text: 'hello' } },
   })
   assert.equal(state(sent).state, 'working')
-  assert.equal(state(sent).text, '输出中…')
+  assert.equal(state(sent).text, '回复中…')
 })
 
 test('maps turn end to completed/error', () => {

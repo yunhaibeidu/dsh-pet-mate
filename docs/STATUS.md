@@ -40,6 +40,7 @@ License: MIT, Copyright (c) 2026 yunhaibeidu.
 - `src/status-bridge.ts` maps `session/event`, `agent/assistant-stream`, and
   `session/disposed` to thinking/working/output/completed/error, ignoring
   subagents. Unit tests: 4/4. Installed `lib/` updated; restart pending.
+  Status labels: 思考中 / 工作中 / 回复中 / 已完成 / 发生错误.
 
 ## Decisions
 
