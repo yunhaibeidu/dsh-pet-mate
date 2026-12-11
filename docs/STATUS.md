@@ -50,6 +50,9 @@ License: MIT, Copyright (c) 2026 yunhaibeidu.
   restart pending.
 - `detail` now strips DSH's “允许本次操作使用 … 权限：” prefix and caps at
   100 characters to fit the card; installed `lib/` updated, restart pending.
+- The card uses `SizeToContent="Height"` and a `ScrollViewer` for `detail`
+  (max 110px, auto scrollbar), so long explanations are readable without
+  clipping. Self-contained runtime rebuilt and installed; restart pending.
 
 ## Decisions
 
