@@ -25,8 +25,7 @@ public partial class MainWindow : Window
     private bool autoShowOnApproval = true;
     private PetTrayIcon? tray;
     private string lastStatusText = "就绪";
-    private string lastNoticeBody = string.Empty;
-    private DateTime lastNoticeAt = DateTime.MinValue;
+    private string lastState = "idle";
     private SettingsWindow? settingsWindow;
     private long? pendingApprovalId;
     private long nextChatRequestId;
@@ -303,9 +302,20 @@ public partial class MainWindow : Window
     /// <summary>Tray entry points reveal the pet first so the action is visible.</summary>
     public void ShowPet()
     {
+        ToastWindow.CloseCurrent();
         if (!IsVisible) Show();
         if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
         Activate();
+    }
+
+    /// <summary>
+    /// Hide the pet into the tray and replace it with a small status bubble, so
+    /// a hidden pet still reports what the agent is doing.
+    /// </summary>
+    public void HidePet()
+    {
+        Hide();
+        UpdateHiddenStatus(lastState, null);
     }
 
     public void OpenChatFromTray()
@@ -328,6 +338,7 @@ public partial class MainWindow : Window
 
     public void SetState(string state, string? text, string? notificationEvent = null)
     {
+        lastState = state;
         lastStatusText = string.IsNullOrWhiteSpace(text) ? state : text;
         StatusText.Text = lastStatusText;
         StatusText.Foreground = state switch
@@ -340,27 +351,25 @@ public partial class MainWindow : Window
         character.SetAction(CharacterActionFor(state, text));
         tray?.SetStatus(lastStatusText);
 
-        if (notificationEvent == "completed") NotifyWhenHidden("任务已完成，双击桌宠查看聊天", "completed");
-        else if (notificationEvent == "error") NotifyWhenHidden("任务出错，请打开 DSH 查看", "error");
+        if (!IsVisible) UpdateHiddenStatus(state, notificationEvent);
     }
 
     /// <summary>
-    /// A hidden pet gets a bubble. A visible pet already shows the status line,
-    /// so it is not interrupted by a duplicate popup.
+    /// The hidden pet is represented by a bubble in the tray corner: it stays
+    /// while a turn is running and fades out after a terminal state. Sound only
+    /// plays on completion/error and only when the user enabled it.
     /// </summary>
-    private void NotifyWhenHidden(string body, string sound)
+    private void UpdateHiddenStatus(string state, string? notificationEvent)
     {
-        if (IsVisible) return;
-        var now = DateTime.UtcNow;
-        if (string.Equals(body, lastNoticeBody, StringComparison.Ordinal)
-            && (now - lastNoticeAt).TotalMilliseconds < 4000)
+        var sticky = state is "thinking" or "working" or "waiting";
+        var lifetime = sticky
+            ? (TimeSpan?)null
+            : TimeSpan.FromSeconds(state == "error" ? 8 : 5);
+        if (notificationSound && (notificationEvent is "completed" or "error"))
         {
-            return;
+            PlaySound(notificationEvent);
         }
-        lastNoticeBody = body;
-        lastNoticeAt = now;
-        if (notificationSound) PlaySound(sound);
-        ToastWindow.Present(petName, body, ShowPet);
+        ToastWindow.Present(petName, lastStatusText, ShowPet, lifetime);
     }
 
     [System.Runtime.InteropServices.DllImport("user32.dll")]
@@ -402,9 +411,16 @@ public partial class MainWindow : Window
         if (!IsVisible)
         {
             // An approval blocks the agent, so it must be actionable: either the
-            // pet reveals itself or the bubble points at the tray.
-            if (autoShowOnApproval) ShowPet();
-            else NotifyWhenHidden($"需要审批：{action}", "approval");
+            // pet reveals itself or a sticky bubble waits in the tray corner.
+            if (autoShowOnApproval)
+            {
+                ShowPet();
+            }
+            else
+            {
+                if (notificationSound) PlaySound("approval");
+                ToastWindow.Present(petName, $"需要审批：{action}", ShowPet, null);
+            }
         }
         Activate();
     }

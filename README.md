@@ -24,16 +24,18 @@ stdin/stdout JSON Lines pipe and is never written to disk.
 
 ## Notifications and tray
 
-The pet can be hidden while work continues. While hidden, a finished turn or an
-error shows a small bubble in the tray corner; click it to bring the pet back.
-An approval request either reveals the pet (default) or bubbles, according to
+The pet can be hidden while work continues. Hiding it replaces it with a small
+status bubble in the tray corner: it shows the current status, stays while the
+agent is working, and fades out about five seconds after a terminal state
+(已完成 / 出错). Click the bubble to bring the pet back. An approval request
+either reveals the pet (default) or keeps a sticky 需要审批 bubble, according to
 **设置 → 审批请求时自动显示桌宠** — an approval blocks the agent, so it is never
 silent. Notification sound is off by default and follows the Windows sound
 scheme once enabled.
 
 The tray menu offers **打开聊天**, **设置…**, **显示/隐藏**, **重新加载角色**,
 **退出**; a single left click toggles the pet, and the tooltip mirrors the latest
-status so a hidden pet still reports progress.
+status too.
 
 ## Character assets
 

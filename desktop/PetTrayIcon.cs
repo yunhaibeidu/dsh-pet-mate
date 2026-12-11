@@ -58,7 +58,7 @@ public sealed class PetTrayIcon : IDisposable
 
     public void Toggle()
     {
-        if (window.IsVisible) window.Hide();
+        if (window.IsVisible) window.HidePet();
         else window.ShowPet();
     }
 

@@ -21,10 +21,12 @@ log. Build outputs and the installed profile are already in place.
 - Batch A (done, restart pending):
   - Custom name: 设置 → 名字, persisted as `petName`, applied to the title,
     tray header, and bubble title.
-  - Notifications while hidden: completion/error use a WPF bubble
-    (`desktop/ToastWindow.cs`); the status protocol carries a one-shot
-    `event` (`completed` / `error` / `session-closed`) that bypasses dedupe.
-    Approval while hidden reveals the pet by default and bubbles when
+  - Notifications while hidden: hiding the pet replaces it with a status
+    bubble (`desktop/ToastWindow.cs`) that mirrors the current status, stays
+    while a turn runs and fades ~5s after 已完成/出错; clicking it returns the
+    pet. The status protocol carries a one-shot `event` (`completed` / `error` /
+    `session-closed`) that bypasses dedupe and drives the sound. Approval while
+    hidden reveals the pet by default and keeps a sticky bubble when
     `autoShowOnApproval` is off. Sound is off by default (`MessageBeep`).
   - Tray quick actions: 打开聊天 / 设置… / 显示隐藏 / 重新加载角色 / 退出;
     single left click toggles; tooltip mirrors the latest status.
@@ -99,6 +101,20 @@ $env:PET_EXE="$root\runtime\bin\win32-x64\DshPetMate.Desktop.exe"
 $env:LOCALAPPDATA='<scratch>\localappdata'
 node "$root\scripts\smoke-host.cjs"
 ```
+
+Hidden-notification test: the helper accepts a test-only
+`DSH_PETMATE_START_HIDDEN=1` environment variable that skips the initial
+`Show()`, so a mock host can verify the hidden-pet bubble without a tray click.
+It is inert in normal use. Send `state idle 已完成 event=completed` and the
+bubble appears in the tray corner; clicking it re-shows the pet.
+
+Two gotchas when scripting that test (both cost time before):
+- write stdin as UTF-8 **bytes** — PowerShell's redirected `StandardInput`
+  writer uses the ANSI code page and produces mojibake;
+- capture DPI-aware (`SetProcessDpiAwarenessContext`) or a 3840×2160 / 200%
+  display yields a virtualized 1920×1080 bitmap that misses the bubble.
+Set `DSH_PETMATE_DEBUG=1` (and optionally `DSH_PETMATE_LOG_DIR`) to log the
+bubble placement to `dsh-pet-mate-bubble.log`.
 
 Install:
 

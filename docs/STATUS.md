@@ -134,6 +134,19 @@ License: MIT, Copyright (c) 2026 yunhaibeidu.
 - Batch A — tray quick actions: 打开聊天 / 设置… / 显示隐藏 / 重新加载角色 /
   退出; a single left click toggles the pet, and the tooltip mirrors the latest
   status so a hidden pet still reports progress.
+- Hidden pet now keeps a status bubble: hiding replaces the pet with a bubble
+  in the tray corner that mirrors the current status, stays while a turn runs
+  (thinking/working/waiting) and fades about 5s after 已完成/出错; clicking it
+  returns the pet. Previously the bubble only appeared on completion, so a
+  hidden pet showed nothing at all.
+- Bubble placement now uses the window handle and the physical work area
+  instead of `SystemParameters.WorkArea`: on this 3840×2160 / 200% display the
+  WPF work area mixed DIP and physical units and pushed the bubble off screen.
+- Verified with a mock host plus DPI-aware screenshots
+  (`20261212000402/tmp/bubble-test.ps1`): bubble appears on thinking, updates to
+  回复中…, stays sticky, shows 已完成, fades after ~5s, and a click returns the
+  pet. The apparent "garbled text" was the test harness writing stdin in the
+  ANSI code page; the helper reads UTF-8 and the real host writes UTF-8.
 - Unit tests 17/17, including event carry, repeated completions not deduped,
   and the session-closed event. `lib/` and the self-contained runtime were
   installed into the `desktop` profile; a DSH restart is pending.
