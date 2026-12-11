@@ -26,6 +26,11 @@ License: MIT, Copyright (c) 2026 yunhaibeidu.
   closes. Unit tests: 5/5 (`node test/approval-bridge.test.mjs`).
 - The plugin is not yet installed into DSH; end-to-end approval still needs a
   packaged helper and a profile install test.
+- A self-contained helper was published to
+  `runtime/bin/win32-x64/` (139.6 MB folder) and packaged as
+  `dist/dsh-pet-mate-0.1.0.tgz` (59.4 MB).
+- The package was installed into the `desktop` profile as
+  `dsh-pet-mate@0.1.0` and enabled. End-to-end test waits for a DSH restart.
 
 ## Decisions
 
@@ -48,10 +53,12 @@ License: MIT, Copyright (c) 2026 yunhaibeidu.
 3. ~~Versioned JSON Lines protocol~~ — done (`shared/protocol.ts`,
    `desktop/ProtocolReader.cs`).
 4. ~~Host bridge~~ — done (`src/helper-process.ts`, `src/approval-bridge.ts`);
-   unit-tested, not yet installed.
+   unit-tested.
 5. Status bubble from DSH session events.
 6. Compact approval card: helper UI exists; end-to-end install test next.
-7. Package a `.tgz`, install into DSH, test on DSH 0.2.2-rc.5.
+7. ~~Package a `.tgz`~~ — done (`dist/dsh-pet-mate-0.1.0.tgz`), installed into
+   the `desktop` profile; restart and end-to-end approval test pending.
+8. Tray icon + show/hide.
 
 ## Environment facts
 

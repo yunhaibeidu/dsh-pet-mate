@@ -12,6 +12,7 @@ dist/
 # .NET helper build output
 bin/
 obj/
+runtime/
 
 # local character assets (never commit these)
 assets/characters/

@@ -28,6 +28,7 @@
   },
   "files": [
     "lib/",
+    "runtime/",
     "cordis.patch.yml",
     "README.md",
     "LICENSE",

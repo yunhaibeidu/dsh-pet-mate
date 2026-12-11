@@ -13,14 +13,17 @@
 const { spawn } = require('node:child_process')
 const path = require('node:path')
 
+const helper = process.env.DSH_PETMATE_HELPER
 const dotnet = process.env.DSH_PETMATE_DOTNET
-if (!dotnet) {
-  console.error('Set DSH_PETMATE_DOTNET to the dotnet executable path')
+if (!helper && !dotnet) {
+  console.error('Set DSH_PETMATE_HELPER (self-contained exe) or DSH_PETMATE_DOTNET (dev)')
   process.exit(2)
 }
 
 const dll = path.resolve(__dirname, '..', 'desktop', 'bin', 'Release', 'net10.0-windows', 'DshPetMate.Desktop.dll')
-const child = spawn(dotnet, [dll], { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: false })
+const command = helper ?? dotnet
+const args = helper ? [] : [dll]
+const child = spawn(command, args, { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: false })
 
 let buffer = ''
 let ready = false
