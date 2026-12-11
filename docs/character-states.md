@@ -65,19 +65,19 @@
 
 最新偏好（工作区副本 `assets\pet-character-shared`）：
 
-- `idle`：原待机 + `headpat`（挥手）+ `speaking`（说话）+ `hairflip`（撩发）+ `tsundere`（傲娇）；**不使用叹气**
-- `thinking`：原思考 + `headpat`（摸头/挥手）+ `facepalm`（叹气）
+- `idle`：原待机 + `speaking`（旧 responding 的说话/挥手）+ `hairflip`（撩发）+ `tsundere`（傲娇）；**不使用 `headpat`、不使用叹气**
+- `thinking`：原思考 + `headpat`（**旧 V1 question 的真摸头**）+ `facepalm`（叹气）
 - `working`：原工作 + `facepalm`（叹气）
 - `error`：原傲娇 + `facepalm`（叹气，保留）
 
-本机 `%LOCALAPPDATA%` 配置可能仍是旧的“待机/错误带叹气”版本；在设置里「更换角色…」选中工作区副本即可切换过去。
+当前包的 `question` 是挥手版（`wave_01`），半透明比例约 14.3%，有已知手指半透明帧，容易显得软；`headpat` 已改为从旧 V1 的 `question` 复制出来的 60 张摸头帧，放在工作区副本的 `headpat\` 目录。待机的挥手改用旧 `responding`（`speaking`），alpha 约 11.4%，发丝正常。
+
+本机 `%LOCALAPPDATA%` 配置可能仍是旧版本；在设置里「更换角色…」选中工作区副本即可切换过去。
 
 随机规则：**每次进入该状态时**，把原动作和 variants 放进候选池，等概率抽一个；抽中后一直循环，直到状态改变。不会每帧/每圈重抽，目前没有权重。
 
-注意：当前包里的 `question` 是挥手版（`build_pet_character.py` 的 `wave_01`）；旧 V1 的 `question` 才是摸头。想用真正的摸头，需要在设置里切到旧 V1，或把摸头帧换进当前 `question`。
-
-工作区副本的待机有 5 个候选（含原待机），安静待机占 20%；错误有 2 个候选（傲娇/叹气），各 50%。备份：
-`assets\pet-character-shared\character.json.bak-before-idle-tsundere`；更早的 `.bak-before-idle-wave` 也在同一目录。
+工作区副本的待机有 4 个候选（含原待机），安静待机占 25%；错误有 2 个候选（傲娇/叹气），各 50%。备份：
+`assets\pet-character-shared\character.json.bak-before-headpat-clean`；更早的 `.bak-before-idle-tsundere`、`.bak-before-idle-wave` 也在同一目录。
 
 随机只发生在**进入该状态时**；如果 idle 持续很久，不会在循环中途自动换动作（需要的话可以后续加“每 N 圈随机”）。
 
