@@ -97,6 +97,10 @@ License: MIT, Copyright (c) 2026 yunhaibeidu.
   error categories only, never message text).
 - Settings window restyled: dark rounded border, custom title bar, content
   auto-height with a scroll fallback; no large empty area or white chrome.
+  Checkbox labels now set an explicit white foreground.
+- 55-second benchmark (state switch every 6s): working set rose from ~166 MB to
+  ~224 MB during warmup, then plateaued at ~214–217 MB; private memory ~204 MB.
+  No continuous growth across state switches.
 
 ## Decisions
 

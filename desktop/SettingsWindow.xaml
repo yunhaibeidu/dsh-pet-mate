@@ -77,11 +77,13 @@
 
           <CheckBox x:Name="ShowTitleCheck"
                     Content="显示名称"
+                    Foreground="White"
                     Checked="ChromeCheck_Changed"
                     Unchecked="ChromeCheck_Changed"
                     Margin="0,2" />
           <CheckBox x:Name="ShowStatusCheck"
                     Content="显示状态"
+                    Foreground="White"
                     Checked="ChromeCheck_Changed"
                     Unchecked="ChromeCheck_Changed"
                     Margin="0,2,0,12" />
