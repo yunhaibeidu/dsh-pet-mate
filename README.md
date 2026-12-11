@@ -17,11 +17,12 @@ A desktop pet mate for **DeepSeek Harness (DSH)**. Windows first.
 
 Double-click the pet to open a small input bubble. The bubble lists local DSH
 sessions (id + title) so you can pick the target; Enter sends, Escape closes.
-Assistant text streams into the bubble and the final turn is marked complete.
-The model already receives the full session history — the preview is UI-only.
-The MVP keeps no persisted history and does not load old conversation events.
-Text travels only over the local stdin/stdout JSON Lines pipe and is never
-written to disk.
+The input is multiline: it grows with the text, scrolls after 110px, and
+Shift+Enter inserts a newline. Assistant text streams into the bubble and the
+final turn is marked complete. The model already receives the full session
+history — the preview is UI-only. The MVP keeps no persisted history and does
+not load old conversation events. Text travels only over the local
+stdin/stdout JSON Lines pipe and is never written to disk.
 
 ## Character assets
 

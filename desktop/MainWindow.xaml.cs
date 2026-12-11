@@ -318,7 +318,7 @@ public partial class MainWindow : Window
 
     private void ChatInput_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
-        if (e.Key == Key.Enter)
+        if (e.Key == Key.Enter && (Keyboard.Modifiers & ModifierKeys.Shift) == 0)
         {
             SendChat();
             e.Handled = true;

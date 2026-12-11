@@ -114,6 +114,8 @@ License: MIT, Copyright (c) 2026 yunhaibeidu.
   exposing encoded session ids.
 - The session picker filters `blank` and `archived` sessions, so DSH's
   placeholder/new empty sessions no longer appear as unknown entries.
+- Chat input is multiline and auto-grows up to 110px with a vertical
+  scrollbar; Enter sends, Shift+Enter inserts a newline.
 
 ## Decisions
 
