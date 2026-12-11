@@ -32,6 +32,14 @@ type PetContext = {
   agents?: {
     get?: (sessionId: string) => { status?: string; followup?: (message: unknown) => Promise<unknown> } | undefined
   }
+  typertGateway?: {
+    invoke?: (request: {
+      namespace: string
+      method: string
+      args: Record<string, unknown>
+      peer: unknown
+    }) => Promise<unknown>
+  }
 }
 
 export function apply(ctx: PetContext): void {

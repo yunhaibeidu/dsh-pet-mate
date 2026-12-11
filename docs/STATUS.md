@@ -84,6 +84,9 @@ License: MIT, Copyright (c) 2026 yunhaibeidu.
   latest assistant text (UI-only; the model already has full session history).
   No persisted history, attachments, or streaming replies. Explicit session
   picker is the next step. Runtime installed; restart pending.
+- If no session event has been observed yet, the host now asks DSH
+  `session.list` and picks the first session with a live agent, so an
+  already-open session is usable without sending a message first.
 
 ## Decisions
 

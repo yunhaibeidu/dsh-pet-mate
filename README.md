@@ -22,7 +22,8 @@ preview of the latest assistant text, but the model already receives the full
 session history — the preview is UI-only. The MVP keeps no persisted history
 and does not stream replies. Text travels only over the local stdin/stdout JSON
 Lines pipe and is never written to disk. An explicit session picker is the
-next step; until then the pet follows the latest active session.
+next step; until then the pet follows the latest active session and, before any
+event arrives, falls back to the first active entry from DSH's session list.
 
 ## Character assets
 
