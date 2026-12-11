@@ -16,6 +16,8 @@ export type HostMessage =
   | { v: typeof PROTOCOL_VERSION; kind: 'approval-resolved'; requestId: number; outcome: string }
   | { v: typeof PROTOCOL_VERSION; kind: 'input-status'; requestId: number; status: string; text?: string }
   | { v: typeof PROTOCOL_VERSION; kind: 'chat-context'; requestId: number; text?: string }
+  | { v: typeof PROTOCOL_VERSION; kind: 'sessions'; requestId: number; items: readonly { id: string; title: string }[] }
+  | { v: typeof PROTOCOL_VERSION; kind: 'chat-reply'; requestId: number; text: string; completed: boolean }
   | { v: typeof PROTOCOL_VERSION; kind: 'shutdown' }
 
 export type HelperMessage =
@@ -26,6 +28,7 @@ export type HelperMessage =
       requestId: number
       outcome: 'allowed-once' | 'rejected'
     }
-  | { v: typeof PROTOCOL_VERSION; kind: 'input'; requestId: number; text: string }
+  | { v: typeof PROTOCOL_VERSION; kind: 'input'; requestId: number; text: string; sessionId?: string }
   | { v: typeof PROTOCOL_VERSION; kind: 'chat-context'; requestId: number }
+  | { v: typeof PROTOCOL_VERSION; kind: 'sessions-open'; requestId: number }
   | { v: typeof PROTOCOL_VERSION; kind: 'closed' }

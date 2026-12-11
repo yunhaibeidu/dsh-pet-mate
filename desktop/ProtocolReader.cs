@@ -60,9 +60,17 @@ internal static class ProtocolReader
         Write(new { v = Version, kind = "approval-answer", requestId, outcome });
     }
 
-    public static void SendInput(long requestId, string text)
+    public static void SendInput(long requestId, string text, string? sessionId)
     {
-        Write(new { v = Version, kind = "input", requestId, text });
+        if (string.IsNullOrWhiteSpace(sessionId))
+            Write(new { v = Version, kind = "input", requestId, text });
+        else
+            Write(new { v = Version, kind = "input", requestId, text, sessionId });
+    }
+
+    public static void RequestSessions(long requestId)
+    {
+        Write(new { v = Version, kind = "sessions-open", requestId });
     }
 
     public static void RequestChatContext(long requestId)
@@ -147,6 +155,44 @@ internal static class ProtocolReader
                     ? textElement.GetString()
                     : null;
                 window.Dispatcher.Invoke(() => window.ShowChatContext(requestId, text));
+                break;
+            }
+            case "sessions":
+            {
+                var requestId = root.TryGetProperty("requestId", out var idElement)
+                    ? idElement.GetInt64()
+                    : 0;
+                var options = new List<ChatSessionOption>();
+                if (root.TryGetProperty("items", out var itemsElement)
+                    && itemsElement.ValueKind == JsonValueKind.Array)
+                {
+                    foreach (var item in itemsElement.EnumerateArray())
+                    {
+                        if (item.ValueKind != JsonValueKind.Object) continue;
+                        var id = item.TryGetProperty("id", out var idProp) ? idProp.GetString() : null;
+                        var title = item.TryGetProperty("title", out var titleProp) ? titleProp.GetString() : null;
+                        if (!string.IsNullOrWhiteSpace(id))
+                            options.Add(new ChatSessionOption(id!, title ?? id!));
+                    }
+                }
+                window.Dispatcher.Invoke(() => window.ShowSessions(requestId, options));
+                break;
+            }
+            case "chat-reply":
+            {
+                var requestId = root.TryGetProperty("requestId", out var idElement)
+                    ? idElement.GetInt64()
+                    : 0;
+                var text = root.TryGetProperty("text", out var textElement)
+                    ? textElement.GetString() ?? string.Empty
+                    : string.Empty;
+                var completed = false;
+                if (root.TryGetProperty("completed", out var completedElement)
+                    && completedElement.ValueKind is JsonValueKind.True or JsonValueKind.False)
+                {
+                    completed = completedElement.GetBoolean();
+                }
+                window.Dispatcher.Invoke(() => window.ShowChatReply(requestId, text, completed));
                 break;
             }
             case "shutdown":

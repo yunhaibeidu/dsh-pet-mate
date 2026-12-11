@@ -101,6 +101,10 @@ License: MIT, Copyright (c) 2026 yunhaibeidu.
 - 55-second benchmark (state switch every 6s): working set rose from ~166 MB to
   ~224 MB during warmup, then plateaued at ~214–217 MB; private memory ~204 MB.
   No continuous growth across state switches.
+- Chat now lists local sessions (id + title) in the bubble; the selected id is
+  sent with the input. Assistant text streams back into the bubble (60ms
+  throttled) and the turn completion updates the status. No history is loaded
+  or persisted.
 
 ## Decisions
 

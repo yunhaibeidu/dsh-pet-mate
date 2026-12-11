@@ -72,6 +72,12 @@
                        Foreground="#FFCBD5E1"
                        FontSize="11"
                        TextAlignment="Center" />
+            <ComboBox x:Name="ChatSessionBox"
+                      DisplayMemberPath="Title"
+                      SelectedValuePath="Id"
+                      MaxDropDownHeight="180"
+                      Margin="0,4,0,0"
+                      Visibility="Collapsed" />
             <ScrollViewer x:Name="ChatContextScroller"
                           Visibility="Collapsed"
                           MaxHeight="90"

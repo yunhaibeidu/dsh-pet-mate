@@ -15,15 +15,13 @@ A desktop pet mate for **DeepSeek Harness (DSH)**. Windows first.
 
 ## Pet chat
 
-Double-click the pet to open a small input bubble. Enter sends the text to the
-most recently active main DSH session through the platform `ctx.agents` /
-`agent.followup` API; Escape closes the bubble. The bubble also shows a bounded
-preview of the latest assistant text, but the model already receives the full
-session history — the preview is UI-only. The MVP keeps no persisted history
-and does not stream replies. Text travels only over the local stdin/stdout JSON
-Lines pipe and is never written to disk. An explicit session picker is the
-next step; until then the pet follows the latest active session and, before any
-event arrives, falls back to the first active entry from DSH's session list.
+Double-click the pet to open a small input bubble. The bubble lists local DSH
+sessions (id + title) so you can pick the target; Enter sends, Escape closes.
+Assistant text streams into the bubble and the final turn is marked complete.
+The model already receives the full session history — the preview is UI-only.
+The MVP keeps no persisted history and does not load old conversation events.
+Text travels only over the local stdin/stdout JSON Lines pipe and is never
+written to disk.
 
 ## Character assets
 

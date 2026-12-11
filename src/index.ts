@@ -50,7 +50,7 @@ export function apply(ctx: PetContext): void {
   })
   helper.on('message', (message: HelperMessage) => {
     if (message.kind === 'approval-answer') bridge.answer(message)
-    else if (message.kind === 'input' || message.kind === 'chat-context') void dialogue.handle(message)
+    else if (message.kind === 'input' || message.kind === 'chat-context' || message.kind === 'sessions-open') void dialogue.handle(message)
   })
   helper.on('closed', () => {
     bridge.helperClosed()

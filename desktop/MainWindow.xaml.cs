@@ -24,6 +24,8 @@ public partial class MainWindow : Window
     private long activeChatRequestId;
     private long nextChatContextRequestId;
     private long activeChatContextRequestId;
+    private long nextSessionsRequestId;
+    private long activeSessionsRequestId;
 
     public MainWindow()
     {
@@ -294,10 +296,15 @@ public partial class MainWindow : Window
     private void OpenChat()
     {
         ChatPanel.Visibility = Visibility.Visible;
-        ChatTargetText.Text = "发送到当前会话";
+        ChatTargetText.Text = "选择会话";
         ChatStatusText.Text = string.Empty;
         ChatContextText.Text = "读取最近回复…";
         ChatContextScroller.Visibility = Visibility.Visible;
+        ChatSessionBox.Visibility = Visibility.Visible;
+        ChatSessionBox.ItemsSource = new[] { new ChatSessionOption(string.Empty, "读取会话…") };
+        ChatSessionBox.SelectedIndex = 0;
+        activeSessionsRequestId = ++nextSessionsRequestId;
+        ProtocolReader.RequestSessions(activeSessionsRequestId);
         activeChatContextRequestId = ++nextChatContextRequestId;
         ProtocolReader.RequestChatContext(activeChatContextRequestId);
         ChatInput.Focus();
@@ -330,9 +337,33 @@ public partial class MainWindow : Window
         var text = ChatInput.Text.Trim();
         if (text.Length == 0) return;
         activeChatRequestId = ++nextChatRequestId;
-        ProtocolReader.SendInput(activeChatRequestId, text);
+        var selected = ChatSessionBox.SelectedItem as ChatSessionOption;
+        var sessionId = string.IsNullOrWhiteSpace(selected?.Id) ? null : selected.Id;
+        ProtocolReader.SendInput(activeChatRequestId, text, sessionId);
         ChatInput.Clear();
         ChatStatusText.Text = "发送中…";
+    }
+
+    public void ShowSessions(long requestId, IReadOnlyList<ChatSessionOption> sessions)
+    {
+        if (requestId != activeSessionsRequestId) return;
+        ChatSessionBox.Visibility = Visibility.Visible;
+        if (sessions.Count == 0)
+        {
+            ChatSessionBox.ItemsSource = new[] { new ChatSessionOption(string.Empty, "没有可选会话") };
+            ChatSessionBox.SelectedIndex = 0;
+            return;
+        }
+        ChatSessionBox.ItemsSource = sessions;
+        ChatSessionBox.SelectedIndex = 0;
+    }
+
+    public void ShowChatReply(long requestId, string text, bool completed)
+    {
+        if (requestId != activeChatRequestId) return;
+        ChatContextText.Text = text;
+        ChatContextScroller.Visibility = Visibility.Visible;
+        ChatStatusText.Text = completed ? "已完成" : "回复中…";
     }
 
     public void ShowInputStatus(long requestId, string status, string? text)

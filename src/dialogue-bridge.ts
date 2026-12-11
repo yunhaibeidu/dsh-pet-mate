@@ -46,9 +46,15 @@ export class DialogueBridge {
     private readonly ctx: DialogueContext,
   ) {
     this.diag(`init agents=${ctx.agents === undefined ? 'no' : 'yes'} gateway=${ctx.typertGateway === undefined ? 'no' : 'yes'}`)
+    this.status.onReply((text, completed, sessionId) => this.onReply(text, completed, sessionId))
   }
 
   private fallbackSessionId?: string
+  private activeRequestId?: number
+  private activeSessionId?: string
+  private lastReplySentAt = 0
+  private pendingReply?: { text: string; completed: boolean }
+  private replyTimer?: ReturnType<typeof setTimeout>
 
   private diag(entry: string): void {
     try {
@@ -69,6 +75,11 @@ export class DialogueBridge {
       })
       return
     }
+    if (message.kind === 'sessions-open') {
+      const items = await this.fetchSessions()
+      this.helper.send({ v: 1, kind: 'sessions', requestId: message.requestId, items })
+      return
+    }
     if (message.kind !== 'input') return
     const text = message.text.trim()
     if (text.length === 0) {
@@ -80,7 +91,7 @@ export class DialogueBridge {
       return
     }
 
-    const sessionId = await this.resolveSessionId()
+    const sessionId = message.sessionId ?? await this.resolveSessionId()
     if (sessionId === undefined) {
       this.sendStatus(message.requestId, 'no-session')
       return
@@ -101,6 +112,9 @@ export class DialogueBridge {
       source: { kind: 'user' as const },
     }
 
+    this.activeRequestId = message.requestId
+    this.activeSessionId = sessionId
+    this.pendingReply = undefined
     const state = agent.status === 'running' ? 'queued' : 'sent'
     this.sendStatus(message.requestId, state)
     try {
@@ -109,8 +123,53 @@ export class DialogueBridge {
     } catch (error) {
       this.diag(`followup error session=${sessionId} ${error instanceof Error ? error.message : String(error)}`)
       this.ctx.logger?.warn?.(`dsh-pet-mate: pet input rejected: ${error instanceof Error ? error.message : String(error)}`)
+      this.activeRequestId = undefined
+      this.activeSessionId = undefined
       this.sendStatus(message.requestId, 'rejected')
     }
+  }
+
+  private onReply(text: string, completed: boolean, sessionId?: string): void {
+    if (this.activeRequestId === undefined) return
+    if (sessionId !== undefined && this.activeSessionId !== undefined && sessionId !== this.activeSessionId) return
+    if (completed) {
+      if (this.replyTimer !== undefined) clearTimeout(this.replyTimer)
+      this.replyTimer = undefined
+      this.pendingReply = undefined
+      this.sendReply(text, true)
+      this.activeRequestId = undefined
+      this.activeSessionId = undefined
+      return
+    }
+
+    const now = Date.now()
+    if (now - this.lastReplySentAt >= 60) {
+      this.sendReply(text, false)
+      this.lastReplySentAt = now
+      return
+    }
+    this.pendingReply = { text, completed: false }
+    if (this.replyTimer !== undefined) return
+    this.replyTimer = setTimeout(() => {
+      this.replyTimer = undefined
+      const pending = this.pendingReply
+      this.pendingReply = undefined
+      if (pending !== undefined && this.activeRequestId !== undefined) {
+        this.sendReply(pending.text, pending.completed)
+        this.lastReplySentAt = Date.now()
+      }
+    }, 60)
+  }
+
+  private sendReply(text: string, completed: boolean): void {
+    if (this.activeRequestId === undefined) return
+    this.helper.send({
+      v: 1,
+      kind: 'chat-reply',
+      requestId: this.activeRequestId,
+      text,
+      completed,
+    })
   }
 
   private sendStatus(requestId: number, status: string): void {
@@ -152,10 +211,22 @@ export class DialogueBridge {
     }
     if (this.fallbackSessionId !== undefined) return this.fallbackSessionId
 
+    const sessions = await this.fetchSessions()
+    const first = sessions[0]
+    if (first !== undefined) {
+      this.fallbackSessionId = first.id
+      this.diag(`target=first session=${first.id}`)
+      return first.id
+    }
+    this.diag('target=none')
+    return undefined
+  }
+
+  private async fetchSessions(): Promise<Array<{ id: string; title: string }>> {
     const gateway = this.ctx.typertGateway
     if (gateway?.invoke === undefined) {
-      this.diag('target=none gateway=missing')
-      return undefined
+      this.diag('sessions gateway=missing')
+      return []
     }
     try {
       const peer = {
@@ -175,7 +246,7 @@ export class DialogueBridge {
         : Array.isArray(record?.items)
           ? record.items
           : []
-      this.diag(`session.list items=${items.length}`)
+      const sessions: Array<{ id: string; title: string }> = []
       for (const item of items) {
         if (item === null || typeof item !== 'object') continue
         const candidate = item as Record<string, unknown>
@@ -184,17 +255,26 @@ export class DialogueBridge {
           : typeof candidate.sessionId === 'string'
             ? candidate.sessionId
             : undefined
-        if (id !== undefined && id.length > 0) {
-          this.fallbackSessionId = id
-          this.diag(`target=first session=${id}`)
-          return id
-        }
+        if (id === undefined || id.length === 0) continue
+        const title = readSessionTitle(candidate) ?? `会话 ${id.slice(-6)}`
+        sessions.push({ id, title })
       }
+      this.diag(`session.list items=${sessions.length}`)
+      return sessions.slice(0, 50)
     } catch (error) {
       this.diag(`session.list error ${error instanceof Error ? error.message : String(error)}`)
       this.ctx.logger?.warn?.(`dsh-pet-mate: session list failed: ${error instanceof Error ? error.message : String(error)}`)
+      return []
     }
-    this.diag('target=none')
-    return undefined
   }
+}
+
+function readSessionTitle(value: Record<string, unknown>): string | undefined {
+  for (const key of ['title', 'name', 'label', 'preview', 'summary']) {
+    const candidate = value[key]
+    if (typeof candidate === 'string' && candidate.trim().length > 0) {
+      return candidate.trim().slice(0, 120)
+    }
+  }
+  return undefined
 }

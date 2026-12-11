@@ -17,8 +17,14 @@ export class StatusBridge {
   private lastSession?: string
   private lastReply = ''
   private lastKey = ''
+  private readonly replyListeners = new Set<(text: string, completed: boolean, sessionId?: string) => void>()
 
   public constructor(private readonly helper: HelperProcess) {}
+
+  public onReply(listener: (text: string, completed: boolean, sessionId?: string) => void): () => void {
+    this.replyListeners.add(listener)
+    return () => this.replyListeners.delete(listener)
+  }
 
   /** The most recent main session, used as the pet dialogue target. */
   public get lastSessionId(): string | undefined {
@@ -84,7 +90,7 @@ export class StatusBridge {
       const chunk = readRecord(readRecord(event, 'data'), 'chunk')
       if (readString(chunk, 'type') === 'text-delta') {
         const text = readString(chunk, 'text')
-        if (text !== undefined && text.length > 0) this.appendReply(text)
+        if (text !== undefined && text.length > 0) this.appendReply(text, false, sessionId)
         this.touch(sessionId)
         this.publish('working', '回复中…')
       }
@@ -96,7 +102,7 @@ export class StatusBridge {
         ?.filter((block) => readString(block, 'type') === 'text')
         .map((block) => readString(block, 'text') ?? '')
         .join('\n')
-      if (text !== undefined && text.length > 0) this.appendReply(text, true)
+      if (text !== undefined && text.length > 0) this.appendReply(text, true, sessionId)
       this.touch(sessionId)
       this.publish('working', '回复中…')
       return
@@ -107,6 +113,7 @@ export class StatusBridge {
       if (kind === 'completed') this.publish('idle', '已完成')
       else if (kind === 'error' || kind === 'max-tokens') this.publish('error', '发生错误')
       else this.publish('idle', '空闲')
+      this.emitReply(true, sessionId)
     }
   }
 
@@ -121,14 +128,27 @@ export class StatusBridge {
     if (readString(chunk, 'type') !== 'text-delta') return
     const text = readString(chunk, 'text')
     if (text === undefined || text.length === 0) return
-    this.appendReply(text)
+    this.appendReply(text, false, sessionId)
     this.touch(sessionId)
     this.publish('working', '回复中…')
   }
 
-  private appendReply(text: string, reset = false): void {
+  private appendReply(text: string, reset = false, sessionId?: string): void {
     const next = reset ? text : this.lastReply + text
     this.lastReply = next.length > 1200 ? next.slice(-1200) : next
+    this.emitReply(false, sessionId)
+  }
+
+  private emitReply(completed: boolean, sessionId?: string): void {
+    const text = this.lastReply.trim()
+    if (text.length === 0) return
+    for (const listener of this.replyListeners) {
+      try {
+        listener(text, completed, sessionId)
+      } catch {
+        // A broken UI listener must never affect the host.
+      }
+    }
   }
 
   private touch(sessionId: string): void {
