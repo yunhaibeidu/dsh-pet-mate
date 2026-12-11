@@ -26,6 +26,10 @@ public sealed class AnimatedCharacter : IDisposable
     private string? root;
     private string? rootOverride;
     private Dictionary<string, List<CharacterAction>>? actions;
+    private List<CharacterAction> currentCandidates = [];
+    private int currentCandidateIndex;
+    private int loopsSinceSwitch;
+    private const int LoopsPerAutoSwitch = 10;
 
     private static readonly Dictionary<string, string[]> ActionFallbacks = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -108,15 +112,40 @@ public sealed class AnimatedCharacter : IDisposable
 
         try
         {
-            var clip = candidates.Count == 1
-                ? candidates[0]
-                : candidates[Random.Shared.Next(candidates.Count)];
-            LoadClip(effective, clip);
+            var index = candidates.Count == 1
+                ? 0
+                : Random.Shared.Next(candidates.Count);
+            currentCandidates = candidates;
+            currentCandidateIndex = index;
+            loopsSinceSwitch = 0;
+            LoadClip(effective, candidates[index]);
         }
         catch
         {
             ShowPlaceholder();
         }
+    }
+
+    /// <summary>Switch to the next candidate of the current state (click).</summary>
+    public void CycleNext()
+    {
+        if (currentCandidates.Count <= 1 || currentAction is null) return;
+        currentCandidateIndex = (currentCandidateIndex + 1) % currentCandidates.Count;
+        LoadClip(currentAction, currentCandidates[currentCandidateIndex]);
+        loopsSinceSwitch = 0;
+    }
+
+    private void AutoSwitch()
+    {
+        if (currentCandidates.Count <= 1 || currentAction is null) return;
+        var next = currentCandidateIndex;
+        while (next == currentCandidateIndex && currentCandidates.Count > 1)
+        {
+            next = Random.Shared.Next(currentCandidates.Count);
+        }
+        currentCandidateIndex = next;
+        LoadClip(currentAction, currentCandidates[next]);
+        loopsSinceSwitch = 0;
     }
 
     private bool TryGetCandidates(
@@ -168,6 +197,9 @@ public sealed class AnimatedCharacter : IDisposable
         currentFrames = [];
         gifDelays = null;
         frameIndex = 0;
+        currentCandidates = [];
+        currentCandidateIndex = 0;
+        loopsSinceSwitch = 0;
         image.Source = null;
         Load();
     }
@@ -238,6 +270,9 @@ public sealed class AnimatedCharacter : IDisposable
         currentAction = null;
         gifDelays = delays;
         frameIndex = 0;
+        currentCandidates = [];
+        currentCandidateIndex = 0;
+        loopsSinceSwitch = 0;
         image.Source = currentFrames[0];
         image.Visibility = Visibility.Visible;
         placeholder.Visibility = Visibility.Collapsed;
@@ -263,6 +298,9 @@ public sealed class AnimatedCharacter : IDisposable
         currentAction = null;
         gifDelays = null;
         frameIndex = 0;
+        currentCandidates = [];
+        currentCandidateIndex = 0;
+        loopsSinceSwitch = 0;
         image.Source = currentFrames[0];
         image.Visibility = Visibility.Visible;
         placeholder.Visibility = Visibility.Collapsed;
@@ -277,6 +315,9 @@ public sealed class AnimatedCharacter : IDisposable
         gifDelays = null;
         frameIndex = 0;
         currentAction = null;
+        currentCandidates = [];
+        currentCandidateIndex = 0;
+        loopsSinceSwitch = 0;
         image.Visibility = Visibility.Collapsed;
         placeholder.Visibility = Visibility.Visible;
     }
@@ -289,6 +330,14 @@ public sealed class AnimatedCharacter : IDisposable
         if (gifDelays is { Length: > 0 })
         {
             timer.Interval = TimeSpan.FromMilliseconds(Math.Max(40, gifDelays[frameIndex]));
+        }
+        if (frameIndex == 0)
+        {
+            loopsSinceSwitch++;
+            if (loopsSinceSwitch >= LoopsPerAutoSwitch && currentCandidates.Count > 1)
+            {
+                AutoSwitch();
+            }
         }
     }
 

@@ -262,9 +262,22 @@ public partial class MainWindow : Window
 
     private void Window_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        if (e.ButtonState == MouseButtonState.Pressed)
+        if (e.ButtonState != MouseButtonState.Pressed) return;
+        // While an approval is open, let its buttons and scrollbar handle input.
+        if (ApprovalPanel.Visibility == Visibility.Visible) return;
+        var start = PointToScreen(e.GetPosition(this));
+        try
         {
             DragMove();
+        }
+        catch
+        {
+            // A released button between down and DragMove is not a drag.
+        }
+        var end = System.Windows.Forms.Cursor.Position;
+        if (Math.Abs(end.X - start.X) < 4 && Math.Abs(end.Y - start.Y) < 4)
+        {
+            character.CycleNext();
         }
     }
 
