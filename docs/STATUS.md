@@ -109,6 +109,9 @@ License: MIT, Copyright (c) 2026 yunhaibeidu.
   services disappeared after reloads (`gateway=missing`, empty session list);
   the diagnostic log showed successful sends only while the services happened
   to be present.
+- Session labels are read from `session.projections.values.title` (the same
+  durable title the DSH sidebar uses), with a `未命名会话` fallback instead of
+  exposing encoded session ids.
 
 ## Decisions
 

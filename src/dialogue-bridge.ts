@@ -256,7 +256,7 @@ export class DialogueBridge {
             ? candidate.sessionId
             : undefined
         if (id === undefined || id.length === 0) continue
-        const title = readSessionTitle(candidate) ?? `会话 ${id.slice(-6)}`
+        const title = readSessionTitle(candidate) ?? '未命名会话'
         sessions.push({ id, title })
       }
       this.diag(`session.list items=${sessions.length}`)
@@ -270,6 +270,17 @@ export class DialogueBridge {
 }
 
 function readSessionTitle(value: Record<string, unknown>): string | undefined {
+  // DSH exposes the durable display title under projections.values.title.
+  const projections = value.projections
+  if (projections !== null && typeof projections === 'object' && !Array.isArray(projections)) {
+    const values = (projections as Record<string, unknown>).values
+    if (values !== null && typeof values === 'object' && !Array.isArray(values)) {
+      const projected = (values as Record<string, unknown>).title
+      if (typeof projected === 'string' && projected.trim().length > 0) {
+        return projected.trim().slice(0, 120)
+      }
+    }
+  }
   for (const key of ['title', 'name', 'label', 'preview', 'summary']) {
     const candidate = value[key]
     if (typeof candidate === 'string' && candidate.trim().length > 0) {
