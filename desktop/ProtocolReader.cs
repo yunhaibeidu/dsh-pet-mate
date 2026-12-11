@@ -100,7 +100,10 @@ internal static class ProtocolReader
                 var action = root.TryGetProperty("action", out var actionElement)
                     ? actionElement.GetString() ?? "需要审批"
                     : "需要审批";
-                window.Dispatcher.Invoke(() => window.ShowApproval(requestId, action));
+                var detail = root.TryGetProperty("detail", out var detailElement)
+                    ? detailElement.GetString()
+                    : null;
+                window.Dispatcher.Invoke(() => window.ShowApproval(requestId, action, detail));
                 break;
             }
             case "approval-resolved":

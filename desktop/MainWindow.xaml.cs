@@ -25,10 +25,14 @@ public partial class MainWindow : Window
         };
     }
 
-    public void ShowApproval(long requestId, string action)
+    public void ShowApproval(long requestId, string action, string? detail = null)
     {
         pendingApprovalId = requestId;
         ApprovalActionText.Text = action;
+        ApprovalDetailText.Text = detail ?? string.Empty;
+        ApprovalDetailText.Visibility = string.IsNullOrWhiteSpace(detail)
+            ? Visibility.Collapsed
+            : Visibility.Visible;
         ApprovalPanel.Visibility = Visibility.Visible;
         Activate();
     }

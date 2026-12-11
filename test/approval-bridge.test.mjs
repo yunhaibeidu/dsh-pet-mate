@@ -36,6 +36,19 @@ test('delegates when the helper is not ready', async () => {
   assert.equal(outcome, 'rejected')
 })
 
+test('forwards a bounded local detail from displayReason', async () => {
+  const helper = makeHelper()
+  const bridge = new ApprovalBridge(helper)
+  const promise = bridge.request(
+    request({ displayReason: { en: 'Run tests', 'zh-CN': '运行测试' } }),
+    async () => 'allowed-once',
+  )
+  const sent = helper.sent.find((message) => message.kind === 'approval-request')
+  assert.equal(sent.detail, '运行测试')
+  bridge.answer({ v: 1, kind: 'approval-answer', requestId: sent.requestId, outcome: 'allowed-once' })
+  await promise
+})
+
 test('fails closed when the helper closes with a pending approval', async () => {
   const helper = makeHelper()
   const bridge = new ApprovalBridge(helper)

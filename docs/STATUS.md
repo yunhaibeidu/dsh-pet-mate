@@ -44,6 +44,10 @@ License: MIT, Copyright (c) 2026 yunhaibeidu.
 - Tray icon added (`desktop/PetTrayIcon.cs`): double-click toggles the pet,
   menu offers 显示/隐藏 and 退出. The self-contained runtime was rebuilt and
   copied into the installed package; restart pending.
+- The approval card now forwards a bounded (≤160 chars) local `detail` from
+  DSH `displayReason`/`reason`, so it can say what the action is. It travels
+  only over stdin/stdout and is not persisted. Installed lib/runtime updated;
+  restart pending.
 
 ## Decisions
 

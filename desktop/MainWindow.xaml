@@ -52,6 +52,14 @@
                        FontWeight="SemiBold"
                        TextAlignment="Center"
                        TextWrapping="Wrap" />
+            <TextBlock x:Name="ApprovalDetailText"
+                       Visibility="Collapsed"
+                       Foreground="#FFCBD5E1"
+                       FontSize="11"
+                       TextAlignment="Center"
+                       TextWrapping="Wrap"
+                       MaxHeight="64"
+                       Margin="0,4,0,0" />
             <StackPanel Orientation="Horizontal"
                         HorizontalAlignment="Center"
                         Margin="0,10,0,0">

@@ -5,6 +5,8 @@ type ApprovalRequest = {
   agent?: { session?: { id?: string } }
   toolName?: string
   tool?: string
+  reason?: string
+  displayReason?: { readonly en: string; readonly [locale: string]: string }
   signal?: AbortSignal
 }
 
@@ -35,6 +37,7 @@ export class ApprovalBridge {
 
     const requestId = ++this.nextRequestId
     const action = actionLabel(request.toolName ?? request.tool)
+    const detail = approvalDetail(request)
     return new Promise<ApprovalOutcome>((resolve) => {
       const pending: PendingApproval = { resolve, signal: request.signal }
       if (request.signal !== undefined) {
@@ -43,7 +46,7 @@ export class ApprovalBridge {
       }
       this.pending.set(requestId, pending)
       this.helper.send({ v: 1, kind: 'state', state: 'waiting', text: `等待审批：${action}` })
-      this.helper.send({ v: 1, kind: 'approval-request', requestId, action })
+      this.helper.send({ v: 1, kind: 'approval-request', requestId, action, ...(detail !== undefined ? { detail } : {}) })
     })
   }
 
@@ -97,4 +100,14 @@ function actionLabel(tool: string | undefined): string {
     default:
       return '需要审批'
   }
+}
+
+/** A bounded, local-only explanation of the pending action. */
+function approvalDetail(request: ApprovalRequest): string | undefined {
+  const displayed = request.displayReason
+  const text = displayed?.['zh-CN'] ?? displayed?.['zh'] ?? displayed?.en ?? request.reason
+  if (typeof text !== 'string') return undefined
+  const normalized = text.replace(/\s+/g, ' ').trim()
+  if (normalized.length === 0) return undefined
+  return normalized.length > 160 ? `${normalized.slice(0, 159)}…` : normalized
 }

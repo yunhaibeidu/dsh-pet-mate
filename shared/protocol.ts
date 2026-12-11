@@ -12,7 +12,7 @@ export type PetState = 'idle' | 'thinking' | 'working' | 'waiting' | 'error'
 export type HostMessage =
   | { v: typeof PROTOCOL_VERSION; kind: 'hello' }
   | { v: typeof PROTOCOL_VERSION; kind: 'state'; state: PetState; text?: string }
-  | { v: typeof PROTOCOL_VERSION; kind: 'approval-request'; requestId: number; action: string }
+  | { v: typeof PROTOCOL_VERSION; kind: 'approval-request'; requestId: number; action: string; detail?: string }
   | { v: typeof PROTOCOL_VERSION; kind: 'approval-resolved'; requestId: number; outcome: string }
   | { v: typeof PROTOCOL_VERSION; kind: 'shutdown' }
 

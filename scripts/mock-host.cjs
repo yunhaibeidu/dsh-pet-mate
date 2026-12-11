@@ -47,7 +47,7 @@ child.stdout.on('data', (chunk) => {
     if (message.kind === 'ready' && !ready) {
       ready = true
       send({ v: 1, kind: 'state', state: 'working', text: '正在测试' })
-      send({ v: 1, kind: 'approval-request', requestId: 1, action: '运行命令' })
+      send({ v: 1, kind: 'approval-request', requestId: 1, action: '运行命令', detail: '只读测试：输出一行文字，不读写文件' })
       setTimeout(() => {
         send({ v: 1, kind: 'approval-resolved', requestId: 1, outcome: 'cancelled' })
         send({ v: 1, kind: 'shutdown' })
