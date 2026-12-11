@@ -1,5 +1,5 @@
 import { ApprovalBridge } from './approval-bridge.js'
-import { DialogueBridge } from './dialogue-bridge.js'
+import { DialogueBridge, type DialogueContext } from './dialogue-bridge.js'
 import { HelperProcess, type HelperLogger } from './helper-process.js'
 import { StatusBridge } from './status-bridge.js'
 import type { ApprovalOutcome, HelperMessage } from './protocol.js'
@@ -29,24 +29,20 @@ type PetContext = {
     (name: 'agent/assistant-stream', listener: (payload: unknown) => void): unknown
   }
   effect?: (callback: () => (() => void) | void) => void
-  agents?: {
-    get?: (sessionId: string) => { status?: string; followup?: (message: unknown) => Promise<unknown> } | undefined
-  }
-  typertGateway?: {
-    invoke?: (request: {
-      namespace: string
-      method: string
-      args: Record<string, unknown>
-      peer: unknown
-    }) => Promise<unknown>
-  }
+  get?: (name: string) => unknown
 }
 
 export function apply(ctx: PetContext): void {
   const helper = new HelperProcess(ctx.logger)
   const bridge = new ApprovalBridge(helper)
   const status = new StatusBridge(helper)
-  const dialogue = new DialogueBridge(helper, status, ctx)
+  const agents = ctx.get?.('agents') as DialogueContext['agents']
+  const typertGateway = ctx.get?.('typertGateway') as DialogueContext['typertGateway']
+  const dialogue = new DialogueBridge(helper, status, {
+    agents,
+    typertGateway,
+    logger: ctx.logger,
+  })
 
   helper.on('ready', () => {
     helper.send({ v: 1, kind: 'hello' })

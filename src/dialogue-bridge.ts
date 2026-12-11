@@ -22,7 +22,7 @@ type GatewayLike = {
   }) => Promise<unknown>
 }
 
-type DialogueContext = {
+export type DialogueContext = {
   agents?: AgentsService
   typertGateway?: GatewayLike
   logger?: HelperLogger

@@ -87,6 +87,10 @@ License: MIT, Copyright (c) 2026 yunhaibeidu.
 - If no session event has been observed yet, the host now asks DSH
   `session.list` and picks the first session with a live agent, so an
   already-open session is usable without sending a message first.
+- Fixed a fatal Cordis load error: the plugin must not read `ctx.agents`
+  directly without `inject`. It now resolves `agents` and `typertGateway`
+  through `ctx.get(...)` and passes plain service objects to the dialogue
+  bridge.
 
 ## Decisions
 
