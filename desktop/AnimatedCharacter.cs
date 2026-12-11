@@ -202,7 +202,6 @@ public sealed class AnimatedCharacter : IDisposable
             bitmap.BeginInit();
             bitmap.CacheOption = BitmapCacheOption.OnLoad;
             bitmap.CreateOptions = BitmapCreateOptions.IgnoreColorProfile;
-            bitmap.DecodePixelWidth = 360;
             bitmap.UriSource = new Uri(full);
             bitmap.EndInit();
             bitmap.Freeze();
@@ -254,7 +253,6 @@ public sealed class AnimatedCharacter : IDisposable
             bitmap.BeginInit();
             bitmap.CacheOption = BitmapCacheOption.OnLoad;
             bitmap.CreateOptions = BitmapCreateOptions.IgnoreColorProfile;
-            bitmap.DecodePixelWidth = 360;
             bitmap.UriSource = new Uri(path);
             bitmap.EndInit();
             bitmap.Freeze();
