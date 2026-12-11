@@ -1,0 +1,46 @@
+# 叹灵桌宠 · 状态与角色包说明
+
+## 现有角色包
+
+| 包 | 路径 | 说明 |
+|---|---|---|
+| 当前（已复制到本机） | `G:\test-agent\assistant\pet-character` | `build_pet_character.py` 从 `assistant\set` 的 WebP 重新生成；`question` 为挥手（wave_01）；10 状态、609 帧、300×571、约 73.2 MB |
+| 旧 V1（文档记录的日常版） | `G:\myfile\叹灵\assistant\pet-character` | 色键 + 手修版；`question` 为摸头；带 `question_backup_7714`、`responding - 副本`；10 状态、609 帧、约 72.3 MB |
+
+两套除 `responding` 外，逐帧哈希都不同（重新编码/不同源），**不是简单的同一套副本**。想用哪套，在桌宠右键 →「设置…」→「更换角色…」选择对应目录即可，路径会保存。
+
+## 状态量与复用
+
+10 个状态全部来自不同源动作，**没有完全重复的帧**，所以不能靠删帧合并；但可以按“常用 5 状态 + 别名回退”收敛：
+
+| 建议保留 | DSH 状态 | 别名回退（动作缺省时） |
+|---|---|---|
+| `idle` | 空闲 / 已连接 | — |
+| `thinking` | 思考 | `thinking-working` → thinking |
+| `working` | 工作 / 回复中 | `responding` → working |
+| `waiting` | 等待审批 / 提问 | `question` → waiting |
+| `success` | 完成 | `error` / `disconnected` → idle（想保留可留第 6 个 `error`） |
+
+如果只保留 5 个目录，加载器会按上表自动回退，不会报错；状态文字仍会显示“发生错误/会话已关闭”，只是动作复用 idle。
+
+## GIF 说明
+
+`CV-learning/20261204121241/docs/桌宠工作记录.md` 明确记录：
+
+> **GIF 只适合分享，不适合插件**：GIF 仅 1 位透明，边缘必锯齿。插件用 PNG 序列（完整 alpha）。
+
+因此不要把这套素材转成 GIF 再喂给插件；当前包本身就是 PNG 序列。`GIF` 只建议用于分享预览。
+
+## 多动作随机
+
+一个状态可以配多个 clip（`actions` 数组或 `variants`），每次进入该状态随机选一个：
+
+```json
+"variants": {
+  "idle": [
+    { "frames": ["yawn/001.png", "yawn/002.png"], "frameDurationMs": 100 }
+  ]
+}
+```
+
+改完在右键菜单点「重新加载角色」，不需要重启 DSH。

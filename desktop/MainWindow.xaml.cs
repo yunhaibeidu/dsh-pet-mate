@@ -15,6 +15,7 @@ public partial class MainWindow : Window
     private double characterSize = 120;
     private double backgroundOpacity;
     private string backgroundColorHex = "#1F2937";
+    private string? characterDirectory;
     private bool showTitle = true;
     private bool showStatus = true;
     private SettingsWindow? settingsWindow;
@@ -24,8 +25,8 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         character = new AnimatedCharacter(CharacterImage, Placeholder);
-        character.Load();
         LoadSettings();
+        character.SetRoot(characterDirectory);
         ApplyCharacterSize();
         ApplyBackground();
         Closed += (_, _) => character.Dispose();
@@ -34,8 +35,16 @@ public partial class MainWindow : Window
     public double CharacterSize => characterSize;
     public double BackgroundOpacity => backgroundOpacity;
     public string BackgroundColorHex => backgroundColorHex;
+    public string CharacterDirectory => string.IsNullOrWhiteSpace(characterDirectory)
+        ? DefaultCharacterDirectory
+        : characterDirectory;
     public bool ShowTitle => showTitle;
     public bool ShowStatus => showStatus;
+
+    private static string DefaultCharacterDirectory => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "dsh-pet-mate",
+        "character");
 
     private static string SettingsPath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -52,6 +61,7 @@ public partial class MainWindow : Window
             characterSize = ReadDouble(root, "characterSize", 120, MinCharacterSize, MaxCharacterSize);
             backgroundOpacity = ReadDouble(root, "backgroundOpacity", 0, 0, 1);
             backgroundColorHex = ReadString(root, "backgroundColor") ?? backgroundColorHex;
+            characterDirectory = ReadString(root, "characterDirectory");
             showTitle = ReadBool(root, "showTitle", true);
             showStatus = ReadBool(root, "showStatus", true);
         }
@@ -94,6 +104,7 @@ public partial class MainWindow : Window
                 characterSize,
                 backgroundOpacity,
                 backgroundColor = backgroundColorHex,
+                characterDirectory = characterDirectory ?? string.Empty,
                 showTitle,
                 showStatus,
             }));
@@ -155,6 +166,23 @@ public partial class MainWindow : Window
         showStatus = status;
         ApplyBackground();
         SaveSettings();
+    }
+
+    public void SetCharacterDirectory(string path)
+    {
+        if (!Directory.Exists(path)) return;
+        characterDirectory = path;
+        SaveSettings();
+        character.SetRoot(path);
+        StatusText.Text = "角色已切换";
+    }
+
+    public void ResetCharacterDirectory()
+    {
+        characterDirectory = null;
+        SaveSettings();
+        character.SetRoot(null);
+        StatusText.Text = "使用默认角色目录";
     }
 
     private void Window_MouseWheel(object sender, MouseWheelEventArgs e)

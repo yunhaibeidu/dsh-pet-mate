@@ -1,3 +1,4 @@
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 
@@ -23,8 +24,34 @@ public partial class SettingsWindow : Window
         SelectColor(ownerWindow.BackgroundColorHex);
         ShowTitleCheck.IsChecked = ownerWindow.ShowTitle;
         ShowStatusCheck.IsChecked = ownerWindow.ShowStatus;
+        UpdateCharacterPath();
         UpdateLabels();
         ready = true;
+    }
+
+    private void UpdateCharacterPath()
+    {
+        CharacterPathText.Text = ownerWindow.CharacterDirectory;
+    }
+
+    private void ChangeCharacter_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Microsoft.Win32.OpenFolderDialog
+        {
+            Title = "选择角色文件夹",
+            Multiselect = false,
+        };
+        var current = ownerWindow.CharacterDirectory;
+        if (Directory.Exists(current)) dialog.InitialDirectory = current;
+        if (dialog.ShowDialog(this) != true) return;
+        ownerWindow.SetCharacterDirectory(dialog.FolderName);
+        UpdateCharacterPath();
+    }
+
+    private void ResetCharacter_Click(object sender, RoutedEventArgs e)
+    {
+        ownerWindow.ResetCharacterDirectory();
+        UpdateCharacterPath();
     }
 
     private void SelectColor(string hex)

@@ -68,6 +68,12 @@ License: MIT, Copyright (c) 2026 yunhaibeidu.
 - Right-click **设置…** opens a settings window: size, background color,
   opacity, show name/status; **重新加载角色** reloads the character without
   restarting DSH. Runtime installed; restart pending.
+- Settings now includes **更换角色…** (folder picker, persisted
+  `characterDirectory`). A five-state package is supported via alias fallback
+  (`responding→working`, `thinking-working→thinking`, `question→waiting`,
+  `error/disconnected→idle`). Current vs old character packages and the GIF
+  caution are documented in `docs/character-states.md`. Runtime installed;
+  restart pending.
 
 ## Decisions
 

@@ -44,9 +44,17 @@ entered:
 
 The character is transparent on the desktop. Use the mouse wheel over the pet
 to resize it from 80 to 360 px. Right-click the pet for **设置…**: character
-size, background color, background opacity, show name/status, and **重新加载角色**
-(after adding frames without restarting DSH). Settings are stored in
+size, background color, background opacity, show name/status, **更换角色…**
+(pick any folder with a character manifest), and **重新加载角色** (after adding
+frames without restarting DSH). Settings are stored in
 `%LOCALAPPDATA%\dsh-pet-mate\settings.json`.
+
+A five-state package is enough: `idle`, `thinking`, `working`, `waiting`,
+`success`. Missing `responding`/`thinking-working`/`question`/`error`/
+`disconnected` actions fall back as documented in
+[`docs/character-states.md`](docs/character-states.md). Do **not** convert the
+PNG sequences to GIF for the plugin — GIF has only 1-bit transparency and
+causes jagged edges; use GIF only for sharing.
 
 The `DSH_PETMATE_CHARACTER_DIR` environment variable overrides that directory for
 development. Without an asset the pet shows the placeholder circle.

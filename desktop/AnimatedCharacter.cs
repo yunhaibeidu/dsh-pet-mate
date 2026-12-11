@@ -24,7 +24,17 @@ public sealed class AnimatedCharacter : IDisposable
     private int frameIndex;
     private string? currentAction;
     private string? root;
+    private string? rootOverride;
     private Dictionary<string, List<CharacterAction>>? actions;
+
+    private static readonly Dictionary<string, string[]> ActionFallbacks = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["responding"] = ["working", "idle"],
+        ["thinking-working"] = ["thinking", "working", "idle"],
+        ["question"] = ["waiting", "idle"],
+        ["disconnected"] = ["error", "idle"],
+        ["error"] = ["idle"],
+    };
 
     public AnimatedCharacter(WpfImage image, UIElement placeholder)
     {
@@ -88,13 +98,9 @@ public sealed class AnimatedCharacter : IDisposable
     public void SetAction(string action)
     {
         if (actions is null || root is null) return;
-        if (!actions.TryGetValue(action, out var candidates)
-            && !actions.TryGetValue("idle", out candidates))
-        {
-            return;
-        }
+        if (!TryGetCandidates(action, out var candidates, out var effective)) return;
         if (candidates.Count == 0) return;
-        if (string.Equals(currentAction, action, StringComparison.OrdinalIgnoreCase)
+        if (string.Equals(currentAction, effective, StringComparison.OrdinalIgnoreCase)
             && currentFrames.Length > 0)
         {
             return;
@@ -105,12 +111,52 @@ public sealed class AnimatedCharacter : IDisposable
             var clip = candidates.Count == 1
                 ? candidates[0]
                 : candidates[Random.Shared.Next(candidates.Count)];
-            LoadClip(action, clip);
+            LoadClip(effective, clip);
         }
         catch
         {
             ShowPlaceholder();
         }
+    }
+
+    private bool TryGetCandidates(
+        string action,
+        out List<CharacterAction> candidates,
+        out string effective)
+    {
+        if (actions!.TryGetValue(action, out candidates!))
+        {
+            effective = action;
+            return true;
+        }
+
+        if (ActionFallbacks.TryGetValue(action, out var fallbacks))
+        {
+            foreach (var fallback in fallbacks)
+            {
+                if (actions.TryGetValue(fallback, out candidates!))
+                {
+                    effective = fallback;
+                    return true;
+                }
+            }
+        }
+
+        if (actions.TryGetValue("idle", out candidates!))
+        {
+            effective = "idle";
+            return true;
+        }
+
+        effective = action;
+        candidates = [];
+        return false;
+    }
+
+    public void SetRoot(string? path)
+    {
+        rootOverride = string.IsNullOrWhiteSpace(path) ? null : path;
+        Reload();
     }
 
     public void Reload()
@@ -131,8 +177,9 @@ public sealed class AnimatedCharacter : IDisposable
         timer.Stop();
     }
 
-    private static string? ResolveRoot()
+    private string? ResolveRoot()
     {
+        if (!string.IsNullOrWhiteSpace(rootOverride)) return rootOverride;
         var configured = Environment.GetEnvironmentVariable("DSH_PETMATE_CHARACTER_DIR");
         if (!string.IsNullOrWhiteSpace(configured)) return configured;
         var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
