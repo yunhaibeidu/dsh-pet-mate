@@ -1,4 +1,7 @@
 import { randomUUID } from 'node:crypto'
+import { appendFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 
 import type { HelperProcess, HelperLogger } from './helper-process.js'
 import type { HelperMessage } from './protocol.js'
@@ -11,6 +14,7 @@ type AgentLike = {
 
 type AgentsService = {
   get?: (sessionId: string) => AgentLike | undefined
+  resume?: (options: { resumeSessionId: string }) => Promise<{ agent?: AgentLike } | undefined> | { agent?: AgentLike } | undefined
 }
 
 type GatewayLike = {
@@ -40,9 +44,19 @@ export class DialogueBridge {
     private readonly helper: HelperProcess,
     private readonly status: StatusBridge,
     private readonly ctx: DialogueContext,
-  ) {}
+  ) {
+    this.diag(`init agents=${ctx.agents === undefined ? 'no' : 'yes'} gateway=${ctx.typertGateway === undefined ? 'no' : 'yes'}`)
+  }
 
   private fallbackSessionId?: string
+
+  private diag(entry: string): void {
+    try {
+      appendFileSync(join(tmpdir(), 'dsh-pet-mate-chat.log'), `${new Date().toISOString()} ${entry}\n`)
+    } catch {
+      // Diagnostics must never affect the chat.
+    }
+  }
 
   public async handle(message: HelperMessage): Promise<void> {
     if (message.kind === 'chat-context') {
@@ -72,7 +86,7 @@ export class DialogueBridge {
       return
     }
 
-    const agent = this.ctx.agents?.get?.(sessionId)
+    const agent = await this.findAgent(sessionId)
     if (agent === undefined || typeof agent.followup !== 'function') {
       this.sendStatus(message.requestId, 'session-unavailable')
       return
@@ -91,7 +105,9 @@ export class DialogueBridge {
     this.sendStatus(message.requestId, state)
     try {
       await agent.followup(userMessage)
+      this.diag(`followup ok session=${sessionId}`)
     } catch (error) {
+      this.diag(`followup error session=${sessionId} ${error instanceof Error ? error.message : String(error)}`)
       this.ctx.logger?.warn?.(`dsh-pet-mate: pet input rejected: ${error instanceof Error ? error.message : String(error)}`)
       this.sendStatus(message.requestId, 'rejected')
     }
@@ -101,6 +117,28 @@ export class DialogueBridge {
     this.helper.send({ v: 1, kind: 'input-status', requestId, status })
   }
 
+  private async findAgent(sessionId: string): Promise<AgentLike | undefined> {
+    const direct = this.ctx.agents?.get?.(sessionId)
+    if (direct !== undefined) {
+      this.diag(`agent=get session=${sessionId}`)
+      return direct
+    }
+    const resume = this.ctx.agents?.resume
+    if (typeof resume === 'function') {
+      try {
+        const result = await resume({ resumeSessionId: sessionId })
+        if (result?.agent !== undefined) {
+          this.diag(`agent=resume session=${sessionId}`)
+          return result.agent
+        }
+      } catch (error) {
+        this.diag(`resume error session=${sessionId} ${error instanceof Error ? error.message : String(error)}`)
+      }
+    }
+    this.diag(`agent=none session=${sessionId}`)
+    return undefined
+  }
+
   /**
    * The event-driven last session is the normal target. Before any event has
    * arrived (for example right after the helper starts), fall back to the first
@@ -108,11 +146,17 @@ export class DialogueBridge {
    */
   private async resolveSessionId(): Promise<string | undefined> {
     const recent = this.status.lastSessionId
-    if (recent !== undefined) return recent
+    if (recent !== undefined) {
+      this.diag(`target=last session=${recent}`)
+      return recent
+    }
     if (this.fallbackSessionId !== undefined) return this.fallbackSessionId
 
     const gateway = this.ctx.typertGateway
-    if (gateway?.invoke === undefined) return undefined
+    if (gateway?.invoke === undefined) {
+      this.diag('target=none gateway=missing')
+      return undefined
+    }
     try {
       const peer = {
         principal: { kind: 'owner' as const },
@@ -131,6 +175,7 @@ export class DialogueBridge {
         : Array.isArray(record?.items)
           ? record.items
           : []
+      this.diag(`session.list items=${items.length}`)
       for (const item of items) {
         if (item === null || typeof item !== 'object') continue
         const candidate = item as Record<string, unknown>
@@ -140,16 +185,16 @@ export class DialogueBridge {
             ? candidate.sessionId
             : undefined
         if (id !== undefined && id.length > 0) {
-          const hasAgent = this.ctx.agents?.get === undefined
-            || this.ctx.agents.get(id) !== undefined
-          if (!hasAgent) continue
           this.fallbackSessionId = id
+          this.diag(`target=first session=${id}`)
           return id
         }
       }
     } catch (error) {
+      this.diag(`session.list error ${error instanceof Error ? error.message : String(error)}`)
       this.ctx.logger?.warn?.(`dsh-pet-mate: session list failed: ${error instanceof Error ? error.message : String(error)}`)
     }
+    this.diag('target=none')
     return undefined
   }
 }

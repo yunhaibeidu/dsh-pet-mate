@@ -91,6 +91,10 @@ License: MIT, Copyright (c) 2026 yunhaibeidu.
   directly without `inject`. It now resolves `agents` and `typertGateway`
   through `ctx.get(...)` and passes plain service objects to the dialogue
   bridge.
+- Chat target now tries `agents.get(sessionId)` and falls back to
+  `agents.resume({ resumeSessionId })`, so an open but inactive session can be
+  used. Diagnostics are appended to `%TEMP%\dsh-pet-mate-chat.log` (flags and
+  error categories only, never message text).
 
 ## Decisions
 
