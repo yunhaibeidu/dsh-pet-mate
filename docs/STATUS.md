@@ -13,6 +13,11 @@ License: MIT, Copyright (c) 2026 yunhaibeidu.
 - `lib/` is a local build output and is git-ignored.
 - Local `main` tracks `origin/main`; the pushed history is
   `Initial commit` (remote LICENSE) + `feat: initial dsh-pet-mate scaffold`.
+- .NET 10 SDK `10.0.405` is installed at
+  `G:\test-agent\20261211182412\tmp\dotnet` (workspace-scoped).
+- The WPF shell exists in `desktop/`: transparent, borderless, topmost,
+  no taskbar, draggable, right-click exit. It builds with
+  `dotnet build desktop/DshPetMate.Desktop.csproj -c Release`.
 
 ## Decisions
 
@@ -30,8 +35,8 @@ License: MIT, Copyright (c) 2026 yunhaibeidu.
 
 ## Next milestones
 
-1. Install .NET 10 SDK (user-level or workspace-local).
-2. WPF helper: transparent, topmost, no taskbar; drag; tray; placeholder image.
+1. ~~Install .NET 10 SDK~~ — done (`10.0.405` in `tmp/dotnet`).
+2. ~~WPF transparent shell~~ — done (`desktop/`); tray and helper IPC next.
 3. Versioned host ↔ helper protocol over JSON Lines.
 4. Status bubble driven by DSH session events.
 5. Compact approval card; helper failure must fail closed.
