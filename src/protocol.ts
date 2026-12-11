@@ -1,0 +1,27 @@
+/**
+ * Host-side copy of the protocol contract. `shared/protocol.ts` is the
+ * documentation copy; the host build only includes `src/`.
+ */
+
+export const PROTOCOL_VERSION = 1 as const
+
+export type PetState = 'idle' | 'thinking' | 'working' | 'waiting' | 'error'
+
+export type ApprovalOutcome = 'allowed-once' | 'rejected' | 'cancelled' | 'unavailable'
+
+export type HostMessage =
+  | { v: typeof PROTOCOL_VERSION; kind: 'hello' }
+  | { v: typeof PROTOCOL_VERSION; kind: 'state'; state: PetState; text?: string }
+  | { v: typeof PROTOCOL_VERSION; kind: 'approval-request'; requestId: number; action: string }
+  | { v: typeof PROTOCOL_VERSION; kind: 'approval-resolved'; requestId: number; outcome: string }
+  | { v: typeof PROTOCOL_VERSION; kind: 'shutdown' }
+
+export type HelperMessage =
+  | { v: typeof PROTOCOL_VERSION; kind: 'ready' }
+  | {
+      v: typeof PROTOCOL_VERSION
+      kind: 'approval-answer'
+      requestId: number
+      outcome: 'allowed-once' | 'rejected'
+    }
+  | { v: typeof PROTOCOL_VERSION; kind: 'closed' }

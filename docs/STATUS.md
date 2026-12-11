@@ -21,6 +21,11 @@ License: MIT, Copyright (c) 2026 yunhaibeidu.
 - The WPF helper now speaks protocol v1 over stdin/stdout: `ready`, `state`,
   `approval-request`, `approval-resolved`, `approval-answer`, `closed`.
   `scripts/mock-host.cjs` passed (helper exited 0).
+- The host bridge spawns the helper, handshakes on `ready`, claims one approval
+  at a time, sends only a coarse action label, and fails closed when the helper
+  closes. Unit tests: 5/5 (`node test/approval-bridge.test.mjs`).
+- The plugin is not yet installed into DSH; end-to-end approval still needs a
+  packaged helper and a profile install test.
 
 ## Decisions
 
@@ -42,9 +47,10 @@ License: MIT, Copyright (c) 2026 yunhaibeidu.
 2. ~~WPF transparent shell~~ — done (`desktop/`).
 3. ~~Versioned JSON Lines protocol~~ — done (`shared/protocol.ts`,
    `desktop/ProtocolReader.cs`).
-4. Host bridge: spawn/stop helper, handshake, selected-session state.
+4. ~~Host bridge~~ — done (`src/helper-process.ts`, `src/approval-bridge.ts`);
+   unit-tested, not yet installed.
 5. Status bubble from DSH session events.
-6. Compact approval card: helper UI exists; host approval answerer next.
+6. Compact approval card: helper UI exists; end-to-end install test next.
 7. Package a `.tgz`, install into DSH, test on DSH 0.2.2-rc.5.
 
 ## Environment facts

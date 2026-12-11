@@ -1,30 +1,54 @@
-/**
- * dsh-pet-mate host scaffold.
- *
- * The desktop helper and the pet UI land next. This entry point keeps the
- * bundle loadable and reserves the approval hook, delegating every request
- * for now so DSH's normal answerers still decide.
- */
+import { ApprovalBridge } from './approval-bridge.js'
+import { HelperProcess, type HelperLogger } from './helper-process.js'
+import type { ApprovalOutcome, HelperMessage } from './protocol.js'
 
 export const name = 'dsh-pet-mate'
 
-type ApprovalOutcome = 'allowed-once' | 'rejected' | 'cancelled' | 'unavailable'
-
-type PetHostContext = {
-  logger?: {
-    info?: (message: string) => void
-  }
-  on?: (
-    name: 'approval/request',
-    listener: (request: unknown, next: () => Promise<ApprovalOutcome>) => Promise<ApprovalOutcome>,
-    prepend?: boolean,
-  ) => void
+type ApprovalRequest = {
+  agent?: { session?: { id?: string } }
+  tool?: string
+  signal?: AbortSignal
 }
 
-export function apply(ctx: PetHostContext): void {
-  ctx.logger?.info?.('dsh-pet-mate: host scaffold loaded')
+type PetContext = {
+  logger?: HelperLogger
+  on?: (
+    name: 'approval/request',
+    listener: (
+      request: ApprovalRequest,
+      next: () => Promise<ApprovalOutcome>,
+    ) => Promise<ApprovalOutcome>,
+    prepend?: boolean,
+  ) => void
+  effect?: (callback: () => (() => void) | void) => void
+}
 
-  // Placeholder: the real implementation will claim only the selected
-  // session's approvals. Delegating keeps existing behavior intact.
-  ctx.on?.('approval/request', (_request, next) => next(), true)
+export function apply(ctx: PetContext): void {
+  const helper = new HelperProcess(ctx.logger)
+  const bridge = new ApprovalBridge(helper)
+
+  helper.on('ready', () => {
+    helper.send({ v: 1, kind: 'hello' })
+    helper.send({ v: 1, kind: 'state', state: 'idle', text: '已连接' })
+  })
+  helper.on('message', (message: HelperMessage) => {
+    bridge.answer(message)
+  })
+  helper.on('closed', () => {
+    bridge.helperClosed()
+  })
+
+  if (ctx.effect !== undefined) {
+    ctx.effect(() => {
+      helper.start()
+      return () => {
+        bridge.helperClosed()
+        helper.dispose()
+      }
+    })
+  } else {
+    helper.start()
+  }
+
+  ctx.on?.('approval/request', (request, next) => bridge.request(request, next), true)
 }
