@@ -37,6 +37,9 @@ License: MIT, Copyright (c) 2026 yunhaibeidu.
   `toolName`, not `tool`. `src/approval-bridge.ts` now reads `toolName`; the
   built `lib/` was copied into the installed plugin. A DSH restart is needed
   for the label fix to load.
+- `src/status-bridge.ts` maps `session/event`, `agent/assistant-stream`, and
+  `session/disposed` to thinking/working/output/completed/error, ignoring
+  subagents. Unit tests: 4/4. Installed `lib/` updated; restart pending.
 
 ## Decisions
 
@@ -60,8 +63,9 @@ License: MIT, Copyright (c) 2026 yunhaibeidu.
    `desktop/ProtocolReader.cs`).
 4. ~~Host bridge~~ — done (`src/helper-process.ts`, `src/approval-bridge.ts`);
    unit-tested.
-5. Status bubble from DSH session events.
-6. Compact approval card: e2e verified; `toolName` label fix needs a restart;
+5. ~~Status bubble from DSH session events~~ — done (`src/status-bridge.ts`,
+   tests 4/4); installed `lib/` updated, restart pending.
+6. Compact approval card: e2e verified; `toolName` label fix installed;
    card layout/size polish later.
 7. ~~Package a `.tgz`~~ — done (`dist/dsh-pet-mate-0.1.0.tgz`), installed and
    verified end-to-end.

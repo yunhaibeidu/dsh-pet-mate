@@ -1,0 +1,144 @@
+import type { HelperProcess } from './helper-process.js'
+import type { PetState } from './protocol.js'
+
+type SessionObserverContext = {
+  on?: {
+    (name: 'session/event', listener: (session: unknown, event: unknown) => void): unknown
+    (name: 'session/disposed', listener: (session: unknown) => void): unknown
+    (name: 'agent/assistant-stream', listener: (payload: unknown) => void): unknown
+  }
+}
+
+/**
+ * Projects the most recent visible DSH session activity onto the pet's status
+ * text. Subagent sessions are ignored; the pet follows the latest main session.
+ */
+export class StatusBridge {
+  private lastSessionId?: string
+  private lastKey = ''
+
+  public constructor(private readonly helper: HelperProcess) {}
+
+  public start(ctx: SessionObserverContext): void {
+    ctx.on?.('session/event', (session, event) => {
+      try {
+        this.onSessionEvent(session, event)
+      } catch {
+        // A malformed event must never affect the host.
+      }
+    })
+    ctx.on?.('session/disposed', (session) => {
+      const id = readSessionId(session)
+      if (id !== undefined && id === this.lastSessionId) {
+        this.publish('idle', '会话已关闭')
+      }
+    })
+    ctx.on?.('agent/assistant-stream', (payload) => {
+      try {
+        this.onAssistantStream(payload)
+      } catch {
+        // Transient chunks are best effort.
+      }
+    })
+  }
+
+  private onSessionEvent(session: unknown, event: unknown): void {
+    const sessionId = readSessionId(session)
+    if (sessionId === undefined || isSubagent(session)) return
+    const type = readString(event, 'type')
+    if (type === undefined) return
+
+    if (type === 'turn/start' || type === 'step/start') {
+      this.touch(sessionId)
+      this.publish('thinking', '思考中…')
+      return
+    }
+    if (type === 'tool/call' || type === 'tool/result') {
+      this.touch(sessionId)
+      this.publish('working', '工作中…')
+      return
+    }
+    if (type === 'approval/asked') {
+      this.touch(sessionId)
+      this.publish('waiting', '等待你的操作')
+      return
+    }
+    if (type === 'approval/decided') {
+      this.touch(sessionId)
+      this.publish('thinking', '思考中…')
+      return
+    }
+    if (type === 'assistant/chunk' || type === 'assistant/live-chunk') {
+      const chunk = readRecord(readRecord(event, 'data'), 'chunk')
+      if (readString(chunk, 'type') === 'text-delta') {
+        this.touch(sessionId)
+        this.publish('working', '输出中…')
+      }
+      return
+    }
+    if (type === 'assistant/message') {
+      this.touch(sessionId)
+      this.publish('working', '输出中…')
+      return
+    }
+    if (type === 'turn/end') {
+      const kind = readString(readRecord(readRecord(event, 'data'), 'reason'), 'kind')
+      this.touch(sessionId)
+      if (kind === 'completed') this.publish('idle', '已完成')
+      else if (kind === 'error' || kind === 'max-tokens') this.publish('error', '发生错误')
+      else this.publish('idle', '空闲')
+    }
+  }
+
+  private onAssistantStream(payload: unknown): void {
+    const value = readRecord(payload)
+    const session = readRecord(value, 'agent')
+    const sessionId = readSessionId(readRecord(session, 'session'))
+    if (sessionId === undefined || isSubagent(readRecord(session, 'session'))) return
+    const frame = readRecord(value, 'frame')
+    if (readString(frame, 'type') !== 'chunk') return
+    const chunk = readRecord(frame, 'chunk')
+    if (readString(chunk, 'type') !== 'text-delta') return
+    const text = readString(chunk, 'text')
+    if (text === undefined || text.length === 0) return
+    this.touch(sessionId)
+    this.publish('working', '输出中…')
+  }
+
+  private touch(sessionId: string): void {
+    this.lastSessionId = sessionId
+  }
+
+  private publish(state: PetState, text: string): void {
+    if (!this.helper.ready) return
+    const key = `${state}\u0000${text}`
+    if (key === this.lastKey) return
+    this.lastKey = key
+    this.helper.send({ v: 1, kind: 'state', state, text })
+  }
+}
+
+function readRecord(value: unknown, key?: string): Record<string, unknown> | undefined {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return undefined
+  const candidate = key === undefined ? value : (value as Record<string, unknown>)[key]
+  if (candidate === null || typeof candidate !== 'object' || Array.isArray(candidate)) return undefined
+  return candidate as Record<string, unknown>
+}
+
+function readString(value: unknown, key: string): string | undefined {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return undefined
+  const candidate = (value as Record<string, unknown>)[key]
+  return typeof candidate === 'string' ? candidate : undefined
+}
+
+function readSessionId(value: unknown): string | undefined {
+  const id = readString(value, 'id')
+  return id !== undefined && id.length > 0 ? id : undefined
+}
+
+function isSubagent(value: unknown): boolean {
+  const depth = readRecord(value, 'header')
+  if (depth === undefined) return false
+  const valueDepth = depth.delegationDepth
+  return typeof valueDepth === 'number' && valueDepth > 0
+}
