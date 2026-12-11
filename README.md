@@ -21,11 +21,15 @@ release. Do not redistribute artwork you do not own.
 
 The first implementation reads:
 
+- `%LOCALAPPDATA%\dsh-pet-mate\character\character.json` + its PNG
+  `actions` (preferred; this is the format made by the earlier pet tooling),
 - `%LOCALAPPDATA%\dsh-pet-mate\character\character.gif`, or
 - `%LOCALAPPDATA%\dsh-pet-mate\character\frames\*.png` (sorted by name).
 
-The `DSH_PETMATE_CHARACTER_DIR` environment variable overrides that directory
-for development. Without an asset the pet shows the placeholder circle.
+The manifest's action names map to DSH states: `idle`, `thinking`, `working`,
+`responding`, `waiting`, `success`, `error`, `disconnected`. The
+`DSH_PETMATE_CHARACTER_DIR` environment variable overrides that directory for
+development. Without an asset the pet shows the placeholder circle.
 
 ## Requirements
 

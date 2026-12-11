@@ -27,7 +27,19 @@ public partial class MainWindow : Window
             "working" or "thinking" => System.Windows.Media.Brushes.LightSkyBlue,
             _ => System.Windows.Media.Brushes.LightGray,
         };
+        character.SetAction(CharacterActionFor(state, text));
     }
+
+    private static string CharacterActionFor(string state, string? text) => state switch
+    {
+        "thinking" => "thinking",
+        "working" => text?.Contains("回复中", StringComparison.Ordinal) == true ? "responding" : "working",
+        "waiting" => "waiting",
+        "error" => "error",
+        "idle" when text?.Contains("已完成", StringComparison.Ordinal) == true => "success",
+        "idle" when text?.Contains("会话已关闭", StringComparison.Ordinal) == true => "disconnected",
+        _ => "idle",
+    };
 
     public void ShowApproval(long requestId, string action, string? detail = null)
     {

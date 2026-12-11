@@ -1,4 +1,5 @@
 using System.IO;
+using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media.Imaging;
@@ -9,16 +10,21 @@ namespace DshPetMate.Desktop;
 
 /// <summary>
 /// Loads a user-provided character from
-/// %LOCALAPPDATA%\dsh-pet-mate\character: a single character.gif, or a frames
-/// directory of sorted PNG files. No character art is bundled with the plugin.
+/// %LOCALAPPDATA%\dsh-pet-mate\character. Supports a character.json manifest
+/// with per-state PNG sequences, a single character.gif, or frames\*.png.
+/// No character art is bundled with the plugin.
 /// </summary>
 public sealed class AnimatedCharacter : IDisposable
 {
     private readonly WpfImage image;
     private readonly UIElement placeholder;
     private readonly DispatcherTimer timer = new();
-    private BitmapSource[] frames = [];
+    private BitmapSource[] currentFrames = [];
+    private double[]? gifDelays;
     private int frameIndex;
+    private string? currentAction;
+    private string? root;
+    private CharacterManifest? manifest;
 
     public AnimatedCharacter(WpfImage image, UIElement placeholder)
     {
@@ -31,13 +37,27 @@ public sealed class AnimatedCharacter : IDisposable
     {
         try
         {
-            var configured = Environment.GetEnvironmentVariable("DSH_PETMATE_CHARACTER_DIR");
-            var root = string.IsNullOrWhiteSpace(configured)
-                ? Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                    "dsh-pet-mate",
-                    "character")
-                : configured;
+            root = ResolveRoot();
+            if (root is null)
+            {
+                ShowPlaceholder();
+                return;
+            }
+
+            var manifestPath = Path.Combine(root, "character.json");
+            if (File.Exists(manifestPath))
+            {
+                var json = File.ReadAllText(manifestPath);
+                manifest = JsonSerializer.Deserialize<CharacterManifest>(
+                    json,
+                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                if (manifest?.Actions is { Count: > 0 })
+                {
+                    SetAction("idle");
+                    return;
+                }
+                manifest = null;
+            }
 
             var gif = Path.Combine(root, "character.gif");
             if (File.Exists(gif))
@@ -68,9 +88,76 @@ public sealed class AnimatedCharacter : IDisposable
         }
     }
 
+    public void SetAction(string action)
+    {
+        if (manifest?.Actions is null || root is null) return;
+        if (!manifest.Actions.TryGetValue(action, out var clip)
+            && !manifest.Actions.TryGetValue("idle", out clip))
+        {
+            return;
+        }
+        if (string.Equals(currentAction, action, StringComparison.OrdinalIgnoreCase)
+            && currentFrames.Length > 0)
+        {
+            return;
+        }
+
+        try
+        {
+            LoadClip(action, clip);
+        }
+        catch
+        {
+            ShowPlaceholder();
+        }
+    }
+
     public void Dispose()
     {
         timer.Stop();
+    }
+
+    private static string? ResolveRoot()
+    {
+        var configured = Environment.GetEnvironmentVariable("DSH_PETMATE_CHARACTER_DIR");
+        if (!string.IsNullOrWhiteSpace(configured)) return configured;
+        var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        return string.IsNullOrWhiteSpace(local)
+            ? null
+            : Path.Combine(local, "dsh-pet-mate", "character");
+    }
+
+    private void LoadClip(string action, CharacterAction clip)
+    {
+        if (root is null || clip.Frames is null || clip.Frames.Length == 0) return;
+        var rootFull = Path.GetFullPath(root);
+        var frames = new List<BitmapSource>(clip.Frames.Length);
+        foreach (var relative in clip.Frames)
+        {
+            var full = Path.GetFullPath(Path.Combine(rootFull, relative));
+            if (!full.StartsWith(rootFull, StringComparison.OrdinalIgnoreCase)) continue;
+            if (!File.Exists(full)) continue;
+            var bitmap = new BitmapImage();
+            bitmap.BeginInit();
+            bitmap.CacheOption = BitmapCacheOption.OnLoad;
+            bitmap.CreateOptions = BitmapCreateOptions.IgnoreColorProfile;
+            bitmap.DecodePixelWidth = 240;
+            bitmap.UriSource = new Uri(full);
+            bitmap.EndInit();
+            bitmap.Freeze();
+            frames.Add(bitmap);
+        }
+        if (frames.Count == 0) return;
+
+        currentFrames = [.. frames];
+        currentAction = action;
+        gifDelays = null;
+        frameIndex = 0;
+        image.Source = currentFrames[0];
+        image.Visibility = Visibility.Visible;
+        placeholder.Visibility = Visibility.Collapsed;
+        timer.Interval = TimeSpan.FromMilliseconds(Math.Max(20, clip.FrameDurationMs));
+        timer.Start();
     }
 
     private void LoadGif(string path)
@@ -79,7 +166,7 @@ public sealed class AnimatedCharacter : IDisposable
             new Uri(path),
             BitmapCreateOptions.PreservePixelFormat,
             BitmapCacheOption.OnLoad);
-        frames = decoder.Frames.Cast<BitmapSource>().ToArray();
+        var frames = decoder.Frames.Cast<BitmapSource>().ToArray();
         if (frames.Length == 0)
         {
             ShowPlaceholder();
@@ -87,50 +174,63 @@ public sealed class AnimatedCharacter : IDisposable
         }
 
         var delays = frames.Select(ReadGifDelay).ToArray();
-        ShowFrames(TimeSpan.FromMilliseconds(Math.Max(40, delays[0])));
-        timer.Tick += (_, _) => timer.Interval = TimeSpan.FromMilliseconds(Math.Max(40, delays[frameIndex]));
+        currentFrames = frames;
+        currentAction = null;
+        gifDelays = delays;
+        frameIndex = 0;
+        image.Source = currentFrames[0];
+        image.Visibility = Visibility.Visible;
+        placeholder.Visibility = Visibility.Collapsed;
+        timer.Interval = TimeSpan.FromMilliseconds(Math.Max(40, delays[0]));
         timer.Start();
     }
 
     private void LoadFrames(string[] files)
     {
-        frames = files.Select(static path =>
+        var frames = files.Select(static path =>
         {
             var bitmap = new BitmapImage();
             bitmap.BeginInit();
             bitmap.CacheOption = BitmapCacheOption.OnLoad;
+            bitmap.CreateOptions = BitmapCreateOptions.IgnoreColorProfile;
+            bitmap.DecodePixelWidth = 240;
             bitmap.UriSource = new Uri(path);
             bitmap.EndInit();
             bitmap.Freeze();
             return (BitmapSource)bitmap;
         }).ToArray();
 
-        ShowFrames(TimeSpan.FromMilliseconds(100));
-        timer.Start();
-    }
-
-    private void ShowFrames(TimeSpan interval)
-    {
+        currentFrames = frames;
+        currentAction = null;
+        gifDelays = null;
         frameIndex = 0;
-        image.Source = frames[0];
+        image.Source = currentFrames[0];
         image.Visibility = Visibility.Visible;
         placeholder.Visibility = Visibility.Collapsed;
-        timer.Interval = interval;
+        timer.Interval = TimeSpan.FromMilliseconds(100);
+        timer.Start();
     }
 
     private void ShowPlaceholder()
     {
         timer.Stop();
-        frames = [];
+        currentFrames = [];
+        gifDelays = null;
+        frameIndex = 0;
+        currentAction = null;
         image.Visibility = Visibility.Collapsed;
         placeholder.Visibility = Visibility.Visible;
     }
 
     private void Advance()
     {
-        if (frames.Length == 0) return;
-        frameIndex = (frameIndex + 1) % frames.Length;
-        image.Source = frames[frameIndex];
+        if (currentFrames.Length == 0) return;
+        frameIndex = (frameIndex + 1) % currentFrames.Length;
+        image.Source = currentFrames[frameIndex];
+        if (gifDelays is { Length: > 0 })
+        {
+            timer.Interval = TimeSpan.FromMilliseconds(Math.Max(40, gifDelays[frameIndex]));
+        }
     }
 
     private static double ReadGifDelay(BitmapSource frame)
@@ -150,5 +250,16 @@ public sealed class AnimatedCharacter : IDisposable
         }
         return 100d;
     }
-}
 
+    private sealed class CharacterManifest
+    {
+        public Dictionary<string, CharacterAction>? Actions { get; set; }
+    }
+
+    private sealed class CharacterAction
+    {
+        public string? Type { get; set; }
+        public string[]? Frames { get; set; }
+        public int FrameDurationMs { get; set; } = 83;
+    }
+}

@@ -57,6 +57,10 @@ License: MIT, Copyright (c) 2026 yunhaibeidu.
   `%LOCALAPPDATA%\dsh-pet-mate\character\character.gif` or
   `frames\*.png`; `DSH_PETMATE_CHARACTER_DIR` overrides for development.
   No art is bundled. Self-contained runtime rebuilt; install/restart pending.
+- The loader now also reads `character.json` (`png-sequence` actions) and maps
+  DSH states to actions: thinking / working / responding / waiting / success /
+  error / disconnected. A user character package was copied to
+  `%LOCALAPPDATA%\dsh-pet-mate\character`; runtime installed, restart pending.
 
 ## Decisions
 
