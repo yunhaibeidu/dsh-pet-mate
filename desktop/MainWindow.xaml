@@ -22,7 +22,17 @@
             Margin="12"
             MouseLeftButtonDown="Window_MouseLeftButtonDown">
       <StackPanel VerticalAlignment="Center" Margin="16,20">
-        <Ellipse Width="72" Height="72" Fill="#FFE5E7EB" HorizontalAlignment="Center" />
+        <Grid Width="120" Height="120" HorizontalAlignment="Center">
+          <Ellipse x:Name="Placeholder"
+                   Width="72" Height="72"
+                   Fill="#FFE5E7EB"
+                   HorizontalAlignment="Center"
+                   VerticalAlignment="Center" />
+          <Image x:Name="CharacterImage"
+                 Stretch="Uniform"
+                 Visibility="Collapsed"
+                 RenderOptions.BitmapScalingMode="HighQuality" />
+        </Grid>
         <TextBlock Text="dsh-pet-mate"
                    Foreground="White"
                    FontSize="16"

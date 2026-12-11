@@ -53,6 +53,10 @@ License: MIT, Copyright (c) 2026 yunhaibeidu.
 - The card uses `SizeToContent="Height"` and a `ScrollViewer` for `detail`
   (max 110px, auto scrollbar), so long explanations are readable without
   clipping. Self-contained runtime rebuilt and installed; restart pending.
+- Character loader added (`desktop/AnimatedCharacter.cs`): reads
+  `%LOCALAPPDATA%\dsh-pet-mate\character\character.gif` or
+  `frames\*.png`; `DSH_PETMATE_CHARACTER_DIR` overrides for development.
+  No art is bundled. Self-contained runtime rebuilt; install/restart pending.
 
 ## Decisions
 
@@ -83,6 +87,8 @@ License: MIT, Copyright (c) 2026 yunhaibeidu.
 7. ~~Package a `.tgz`~~ — done (`dist/dsh-pet-mate-0.1.0.tgz`), installed and
    verified end-to-end.
 8. ~~Tray icon + show/hide~~ — done; installed runtime updated, restart pending.
+9. ~~Character loader (GIF / PNG frames)~~ — done; installed runtime updated,
+   restart pending. Import UI and state→animation mapping still to do.
 
 ## Environment facts
 

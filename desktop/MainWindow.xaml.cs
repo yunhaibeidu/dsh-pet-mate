@@ -6,11 +6,15 @@ namespace DshPetMate.Desktop;
 
 public partial class MainWindow : Window
 {
+    private readonly AnimatedCharacter character;
     private long? pendingApprovalId;
 
     public MainWindow()
     {
         InitializeComponent();
+        character = new AnimatedCharacter(CharacterImage, Placeholder);
+        character.Load();
+        Closed += (_, _) => character.Dispose();
     }
 
     public void SetState(string state, string? text)

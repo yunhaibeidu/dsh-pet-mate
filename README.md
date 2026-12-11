@@ -15,9 +15,17 @@ A desktop pet mate for **DeepSeek Harness (DSH)**. Windows first.
 
 ## Character assets
 
-This repository does **not** bundle any character art. Users import their own
-GIF / PNG through the pet settings; those files stay on the local machine.
-Do not redistribute artwork you do not own.
+This repository does **not** bundle any character art. Users place their own
+GIF / PNG on the local machine; those files stay local and are never part of a
+release. Do not redistribute artwork you do not own.
+
+The first implementation reads:
+
+- `%LOCALAPPDATA%\dsh-pet-mate\character\character.gif`, or
+- `%LOCALAPPDATA%\dsh-pet-mate\character\frames\*.png` (sorted by name).
+
+The `DSH_PETMATE_CHARACTER_DIR` environment variable overrides that directory
+for development. Without an asset the pet shows the placeholder circle.
 
 ## Requirements
 
