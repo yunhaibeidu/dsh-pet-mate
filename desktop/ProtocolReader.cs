@@ -65,6 +65,11 @@ internal static class ProtocolReader
         Write(new { v = Version, kind = "input", requestId, text });
     }
 
+    public static void RequestChatContext(long requestId)
+    {
+        Write(new { v = Version, kind = "chat-context", requestId });
+    }
+
     public static void Closed()
     {
         try
@@ -131,6 +136,17 @@ internal static class ProtocolReader
                     ? textElement.GetString()
                     : null;
                 window.Dispatcher.Invoke(() => window.ShowInputStatus(requestId, status, text));
+                break;
+            }
+            case "chat-context":
+            {
+                var requestId = root.TryGetProperty("requestId", out var idElement)
+                    ? idElement.GetInt64()
+                    : 0;
+                var text = root.TryGetProperty("text", out var textElement)
+                    ? textElement.GetString()
+                    : null;
+                window.Dispatcher.Invoke(() => window.ShowChatContext(requestId, text));
                 break;
             }
             case "shutdown":

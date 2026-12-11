@@ -17,8 +17,10 @@ A desktop pet mate for **DeepSeek Harness (DSH)**. Windows first.
 
 Double-click the pet to open a small input bubble. Enter sends the text to the
 most recently active main DSH session through the platform `ctx.agents` /
-`agent.followup` API; Escape closes the bubble. The MVP keeps no history and
-does not preview replies. Text travels only over the local stdin/stdout JSON
+`agent.followup` API; Escape closes the bubble. The bubble also shows a bounded
+preview of the latest assistant text, but the model already receives the full
+session history — the preview is UI-only. The MVP keeps no persisted history
+and does not stream replies. Text travels only over the local stdin/stdout JSON
 Lines pipe and is never written to disk. An explicit session picker is the
 next step; until then the pet follows the latest active session.
 

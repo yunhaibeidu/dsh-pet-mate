@@ -33,6 +33,16 @@ export class DialogueBridge {
   ) {}
 
   public async handle(message: HelperMessage): Promise<void> {
+    if (message.kind === 'chat-context') {
+      const text = this.status.lastReplyText
+      this.helper.send({
+        v: 1,
+        kind: 'chat-context',
+        requestId: message.requestId,
+        ...(text === undefined ? {} : { text }),
+      })
+      return
+    }
     if (message.kind !== 'input') return
     const text = message.text.trim()
     if (text.length === 0) {

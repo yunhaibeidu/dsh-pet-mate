@@ -72,6 +72,17 @@
                        Foreground="#FFCBD5E1"
                        FontSize="11"
                        TextAlignment="Center" />
+            <ScrollViewer x:Name="ChatContextScroller"
+                          Visibility="Collapsed"
+                          MaxHeight="90"
+                          VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled"
+                          Margin="0,6,0,0">
+              <TextBlock x:Name="ChatContextText"
+                         Foreground="#FFCBD5E1"
+                         FontSize="10"
+                         TextWrapping="Wrap" />
+            </ScrollViewer>
             <TextBox x:Name="ChatInput"
                      Background="#FF1F2937"
                      Foreground="White"

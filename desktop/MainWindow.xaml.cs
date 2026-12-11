@@ -22,6 +22,8 @@ public partial class MainWindow : Window
     private long? pendingApprovalId;
     private long nextChatRequestId;
     private long activeChatRequestId;
+    private long nextChatContextRequestId;
+    private long activeChatContextRequestId;
 
     public MainWindow()
     {
@@ -294,6 +296,10 @@ public partial class MainWindow : Window
         ChatPanel.Visibility = Visibility.Visible;
         ChatTargetText.Text = "发送到当前会话";
         ChatStatusText.Text = string.Empty;
+        ChatContextText.Text = "读取最近回复…";
+        ChatContextScroller.Visibility = Visibility.Visible;
+        activeChatContextRequestId = ++nextChatContextRequestId;
+        ProtocolReader.RequestChatContext(activeChatContextRequestId);
         ChatInput.Focus();
         Keyboard.Focus(ChatInput);
     }
@@ -345,6 +351,13 @@ public partial class MainWindow : Window
         {
             ChatStatusText.Text += $"：{text}";
         }
+    }
+
+    public void ShowChatContext(long requestId, string? text)
+    {
+        if (requestId != activeChatContextRequestId) return;
+        ChatContextText.Text = string.IsNullOrWhiteSpace(text) ? "暂无最近回复" : text;
+        ChatContextScroller.Visibility = Visibility.Visible;
     }
 
     private void Allow_Click(object sender, RoutedEventArgs e) => Answer("allowed-once");

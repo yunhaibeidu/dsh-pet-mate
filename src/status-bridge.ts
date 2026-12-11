@@ -15,6 +15,7 @@ type SessionObserverContext = {
  */
 export class StatusBridge {
   private lastSession?: string
+  private lastReply = ''
   private lastKey = ''
 
   public constructor(private readonly helper: HelperProcess) {}
@@ -22,6 +23,11 @@ export class StatusBridge {
   /** The most recent main session, used as the pet dialogue target. */
   public get lastSessionId(): string | undefined {
     return this.lastSession
+  }
+
+  public get lastReplyText(): string | undefined {
+    const text = this.lastReply.trim()
+    return text.length === 0 ? undefined : text
   }
 
   public start(ctx: SessionObserverContext): void {
@@ -77,12 +83,20 @@ export class StatusBridge {
     if (type === 'assistant/chunk' || type === 'assistant/live-chunk') {
       const chunk = readRecord(readRecord(event, 'data'), 'chunk')
       if (readString(chunk, 'type') === 'text-delta') {
+        const text = readString(chunk, 'text')
+        if (text !== undefined && text.length > 0) this.appendReply(text)
         this.touch(sessionId)
         this.publish('working', '回复中…')
       }
       return
     }
     if (type === 'assistant/message') {
+      const content = readArray(readRecord(readRecord(event, 'data'), 'message'), 'content')
+      const text = content
+        ?.filter((block) => readString(block, 'type') === 'text')
+        .map((block) => readString(block, 'text') ?? '')
+        .join('\n')
+      if (text !== undefined && text.length > 0) this.appendReply(text, true)
       this.touch(sessionId)
       this.publish('working', '回复中…')
       return
@@ -107,8 +121,14 @@ export class StatusBridge {
     if (readString(chunk, 'type') !== 'text-delta') return
     const text = readString(chunk, 'text')
     if (text === undefined || text.length === 0) return
+    this.appendReply(text)
     this.touch(sessionId)
     this.publish('working', '回复中…')
+  }
+
+  private appendReply(text: string, reset = false): void {
+    const next = reset ? text : this.lastReply + text
+    this.lastReply = next.length > 1200 ? next.slice(-1200) : next
   }
 
   private touch(sessionId: string): void {
@@ -135,6 +155,12 @@ function readString(value: unknown, key: string): string | undefined {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) return undefined
   const candidate = (value as Record<string, unknown>)[key]
   return typeof candidate === 'string' ? candidate : undefined
+}
+
+function readArray(value: unknown, key: string): readonly unknown[] | undefined {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return undefined
+  const candidate = (value as Record<string, unknown>)[key]
+  return Array.isArray(candidate) ? candidate : undefined
 }
 
 function readSessionId(value: unknown): string | undefined {
