@@ -44,3 +44,26 @@
 ```
 
 改完在右键菜单点「重新加载角色」，不需要重启 DSH。
+
+## 共享动作（同一段帧给多个状态用）
+
+不想复制帧时，用 `shared` 定义一次，再在 `variants` 里用字符串引用：
+
+```json
+"shared": {
+  "facepalm": {
+    "frames": ["thinking-working/001.png", "...", "thinking-working/061.png"],
+    "frameDurationMs": 83
+  }
+},
+"variants": {
+  "idle": ["facepalm"],
+  "working": ["facepalm"],
+  "error": ["facepalm"]
+}
+```
+
+当前本机配置已经用 `thinking-working`（扶额头/叹气）做了演示，`idle`、`working`、`error` 每次进入会随机在“原动作 / facepalm”中选一个。原配置备份在
+`%LOCALAPPDATA%\dsh-pet-mate\character\character.json.bak-before-shared`。
+
+随机只发生在**进入该状态时**；如果 idle 持续很久，不会在循环中途自动换动作（需要的话可以后续加“每 N 圈随机”）。

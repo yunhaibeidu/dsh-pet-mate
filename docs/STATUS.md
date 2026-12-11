@@ -74,6 +74,10 @@ License: MIT, Copyright (c) 2026 yunhaibeidu.
   `error/disconnected→idle`). Current vs old character packages and the GIF
   caution are documented in `docs/character-states.md`. Runtime installed;
   restart pending.
+- `shared` clips are supported: define a clip once and reference it by name in
+  `variants` for several states. The local character config now adds
+  `thinking-working` as `facepalm` to `idle`/`working`/`error` (backed up as
+  `character.json.bak-before-shared`). Runtime installed; restart pending.
 
 ## Decisions
 

@@ -319,23 +319,34 @@ public sealed class AnimatedCharacter : IDisposable
         var rootElement = document.RootElement;
         if (rootElement.ValueKind != JsonValueKind.Object) return result;
 
+        var shared = new Dictionary<string, CharacterAction>(StringComparer.OrdinalIgnoreCase);
+        if (rootElement.TryGetProperty("shared", out var sharedElement)
+            && sharedElement.ValueKind == JsonValueKind.Object)
+        {
+            foreach (var property in sharedElement.EnumerateObject())
+            {
+                var clip = ReadClip(property.Value);
+                if (clip is not null) shared[property.Name] = clip;
+            }
+        }
+
         if (rootElement.TryGetProperty("actions", out var actionsElement)
             && actionsElement.ValueKind == JsonValueKind.Object)
         {
             foreach (var property in actionsElement.EnumerateObject())
             {
-                var clips = ReadClips(property.Value);
+                var clips = ReadClips(property.Value, shared);
                 if (clips.Count > 0) result[property.Name] = clips;
             }
         }
 
-        // Optional: "variants": { "idle": [ {frames...}, {frames...} ] }.
+        // Optional: "variants": { "idle": ["sharedName", {frames...}] }.
         if (rootElement.TryGetProperty("variants", out var variantsElement)
             && variantsElement.ValueKind == JsonValueKind.Object)
         {
             foreach (var property in variantsElement.EnumerateObject())
             {
-                var clips = ReadClips(property.Value);
+                var clips = ReadClips(property.Value, shared);
                 if (clips.Count == 0) continue;
                 if (result.TryGetValue(property.Name, out var existing))
                     result[property.Name] = [.. existing, .. clips];
@@ -347,24 +358,37 @@ public sealed class AnimatedCharacter : IDisposable
         return result;
     }
 
-    private static List<CharacterAction> ReadClips(JsonElement element)
+    private static List<CharacterAction> ReadClips(
+        JsonElement element,
+        Dictionary<string, CharacterAction> shared)
     {
         var clips = new List<CharacterAction>();
         if (element.ValueKind == JsonValueKind.Array)
         {
             foreach (var item in element.EnumerateArray())
             {
-                if (item.ValueKind != JsonValueKind.Object) continue;
-                var clip = ReadClip(item);
+                var clip = ReadClipOrShared(item, shared);
                 if (clip is not null) clips.Add(clip);
             }
         }
-        else if (element.ValueKind == JsonValueKind.Object)
+        else
         {
-            var clip = ReadClip(element);
+            var clip = ReadClipOrShared(element, shared);
             if (clip is not null) clips.Add(clip);
         }
         return clips;
+    }
+
+    private static CharacterAction? ReadClipOrShared(
+        JsonElement element,
+        Dictionary<string, CharacterAction> shared)
+    {
+        if (element.ValueKind == JsonValueKind.String)
+        {
+            var name = element.GetString();
+            return name is not null && shared.TryGetValue(name, out var clip) ? clip : null;
+        }
+        return element.ValueKind == JsonValueKind.Object ? ReadClip(element) : null;
     }
 
     private static CharacterAction? ReadClip(JsonElement element)
