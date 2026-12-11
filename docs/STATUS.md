@@ -112,6 +112,8 @@ License: MIT, Copyright (c) 2026 yunhaibeidu.
 - Session labels are read from `session.projections.values.title` (the same
   durable title the DSH sidebar uses), with a `未命名会话` fallback instead of
   exposing encoded session ids.
+- The session picker filters `blank` and `archived` sessions, so DSH's
+  placeholder/new empty sessions no longer appear as unknown entries.
 
 ## Decisions
 

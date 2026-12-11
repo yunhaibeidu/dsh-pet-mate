@@ -250,6 +250,10 @@ export class DialogueBridge {
       for (const item of items) {
         if (item === null || typeof item !== 'object') continue
         const candidate = item as Record<string, unknown>
+        // Blank sessions are DSH's placeholder/new sessions: they have no
+        // durable title and are not useful as a chat target.
+        if (candidate.blank === true) continue
+        if (candidate.archived === true) continue
         const id = typeof candidate.id === 'string'
           ? candidate.id
           : typeof candidate.sessionId === 'string'
