@@ -63,17 +63,21 @@
 }
 ```
 
-当前本机配置已经用 `thinking-working`（叹气/扶额头）做了演示，并加入了这些共享项：
+最新偏好（工作区副本 `assets\pet-character-shared`）：
 
-- `idle`：原待机 + `facepalm`（叹气）+ `speaking`（说话）+ `hairflip`（撩发）；`tsundere`（傲娇）已从待机移除，只留在 `error`
+- `idle`：原待机 + `headpat`（挥手）+ `speaking`（说话）+ `hairflip`（撩发）；不使用叹气
 - `thinking`：原思考 + `headpat`（摸头/挥手）+ `facepalm`（叹气）
-- `working` / `error`：原动作 + `facepalm`
+- `working`：原工作 + `facepalm`（叹气）
+- `error`：只有原傲娇，不再随机叹气
+
+本机 `%LOCALAPPDATA%` 配置可能仍是旧的“待机/错误带叹气”版本；在设置里「更换角色…」选中工作区副本即可切换过去。
 
 随机规则：**每次进入该状态时**，把原动作和 variants 放进候选池，等概率抽一个；抽中后一直循环，直到状态改变。不会每帧/每圈重抽，目前没有权重。
 
 注意：当前包里的 `question` 是挥手版（`build_pet_character.py` 的 `wave_01`）；旧 V1 的 `question` 才是摸头。想用真正的摸头，需要在设置里切到旧 V1，或把摸头帧换进当前 `question`。
 
-待机现在有 4 个候选（含原待机），安静待机占 25%，比原来的 1/5 稍高，但仍然有 3/4 的概率在做表情；如果还想更安静，可以再移除 `facepalm` 或加权重。原配置备份在
-`%LOCALAPPDATA%\dsh-pet-mate\character\character.json.bak-before-idle-mix`、`.bak-before-idle-trim`（以及更早的 `.bak-before-shared`）。
+工作区副本的待机有 4 个候选（含原待机），安静待机占 25%；如果还想更安静，可以再移除某个 variants 或加权重。备份：
+`assets\pet-character-shared\character.json.bak-before-idle-wave`；本机旧配置备份在
+`%LOCALAPPDATA%\dsh-pet-mate\character\character.json.bak-before-idle-mix`、`.bak-before-idle-trim`、`.bak-before-shared`。
 
 随机只发生在**进入该状态时**；如果 idle 持续很久，不会在循环中途自动换动作（需要的话可以后续加“每 N 圈随机”）。
