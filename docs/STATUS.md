@@ -18,6 +18,9 @@ License: MIT, Copyright (c) 2026 yunhaibeidu.
 - The WPF shell exists in `desktop/`: transparent, borderless, topmost,
   no taskbar, draggable, right-click exit. It builds with
   `dotnet build desktop/DshPetMate.Desktop.csproj -c Release`.
+- The WPF helper now speaks protocol v1 over stdin/stdout: `ready`, `state`,
+  `approval-request`, `approval-resolved`, `approval-answer`, `closed`.
+  `scripts/mock-host.cjs` passed (helper exited 0).
 
 ## Decisions
 
@@ -36,11 +39,13 @@ License: MIT, Copyright (c) 2026 yunhaibeidu.
 ## Next milestones
 
 1. ~~Install .NET 10 SDK~~ — done (`10.0.405` in `tmp/dotnet`).
-2. ~~WPF transparent shell~~ — done (`desktop/`); tray and helper IPC next.
-3. Versioned host ↔ helper protocol over JSON Lines.
-4. Status bubble driven by DSH session events.
-5. Compact approval card; helper failure must fail closed.
-6. Package a `.tgz`, install into DSH, test on DSH 0.2.2-rc.5.
+2. ~~WPF transparent shell~~ — done (`desktop/`).
+3. ~~Versioned JSON Lines protocol~~ — done (`shared/protocol.ts`,
+   `desktop/ProtocolReader.cs`).
+4. Host bridge: spawn/stop helper, handshake, selected-session state.
+5. Status bubble from DSH session events.
+6. Compact approval card: helper UI exists; host approval answerer next.
+7. Package a `.tgz`, install into DSH, test on DSH 0.2.2-rc.5.
 
 ## Environment facts
 

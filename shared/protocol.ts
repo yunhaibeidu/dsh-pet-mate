@@ -1,0 +1,27 @@
+/**
+ * dsh-pet-mate wire protocol, version 1.
+ *
+ * One JSON object per line over the helper's stdin/stdout. The helper never
+ * receives tool arguments, paths, reasons, or DSH identifiers.
+ */
+
+export const PROTOCOL_VERSION = 1 as const
+
+export type PetState = 'idle' | 'thinking' | 'working' | 'waiting' | 'error'
+
+export type HostMessage =
+  | { v: typeof PROTOCOL_VERSION; kind: 'hello' }
+  | { v: typeof PROTOCOL_VERSION; kind: 'state'; state: PetState; text?: string }
+  | { v: typeof PROTOCOL_VERSION; kind: 'approval-request'; requestId: number; action: string }
+  | { v: typeof PROTOCOL_VERSION; kind: 'approval-resolved'; requestId: number; outcome: string }
+  | { v: typeof PROTOCOL_VERSION; kind: 'shutdown' }
+
+export type HelperMessage =
+  | { v: typeof PROTOCOL_VERSION; kind: 'ready' }
+  | {
+      v: typeof PROTOCOL_VERSION
+      kind: 'approval-answer'
+      requestId: number
+      outcome: 'allowed-once' | 'rejected'
+    }
+  | { v: typeof PROTOCOL_VERSION; kind: 'closed' }

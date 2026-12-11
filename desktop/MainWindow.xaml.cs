@@ -1,13 +1,43 @@
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Media;
 
 namespace DshPetMate.Desktop;
 
 public partial class MainWindow : Window
 {
+    private long? pendingApprovalId;
+
     public MainWindow()
     {
         InitializeComponent();
+    }
+
+    public void SetState(string state, string? text)
+    {
+        StatusText.Text = string.IsNullOrWhiteSpace(text) ? state : text;
+        StatusText.Foreground = state switch
+        {
+            "waiting" => Brushes.Khaki,
+            "error" => Brushes.LightCoral,
+            "working" or "thinking" => Brushes.LightSkyBlue,
+            _ => Brushes.LightGray,
+        };
+    }
+
+    public void ShowApproval(long requestId, string action)
+    {
+        pendingApprovalId = requestId;
+        ApprovalActionText.Text = action;
+        ApprovalPanel.Visibility = Visibility.Visible;
+        Activate();
+    }
+
+    public void ResolveApproval(long requestId)
+    {
+        if (pendingApprovalId != requestId) return;
+        pendingApprovalId = null;
+        ApprovalPanel.Visibility = Visibility.Collapsed;
     }
 
     private void Window_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
@@ -16,6 +46,17 @@ public partial class MainWindow : Window
         {
             DragMove();
         }
+    }
+
+    private void Allow_Click(object sender, RoutedEventArgs e) => Answer("allowed-once");
+
+    private void Reject_Click(object sender, RoutedEventArgs e) => Answer("rejected");
+
+    private void Answer(string outcome)
+    {
+        if (pendingApprovalId is not { } requestId) return;
+        ProtocolReader.Answer(requestId, outcome);
+        ResolveApproval(requestId);
     }
 
     private void Exit_Click(object sender, RoutedEventArgs e)

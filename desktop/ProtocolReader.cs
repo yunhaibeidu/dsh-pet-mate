@@ -1,0 +1,127 @@
+using System.IO;
+using System.Text;
+using System.Text.Json;
+using System.Windows;
+
+namespace DshPetMate.Desktop;
+
+/// <summary>
+/// Reads host messages from stdin and writes helper answers to stdout.
+/// The helper is a child process; no socket or HTTP server is involved.
+/// </summary>
+internal static class ProtocolReader
+{
+    private const int Version = 1;
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+    private static readonly UTF8Encoding Utf8NoBom = new(false);
+    private static StreamWriter? output;
+    private static bool started;
+
+    private static StreamWriter Output =>
+        output ??= new StreamWriter(Console.OpenStandardOutput(), Utf8NoBom) { AutoFlush = true };
+
+    public static void Start(MainWindow window)
+    {
+        if (started) return;
+        started = true;
+
+        if (!Console.IsInputRedirected)
+        {
+            window.SetState("idle", "独立模式（未连接 DSH）");
+            return;
+        }
+
+        Write(new { v = Version, kind = "ready" });
+
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                using var input = new StreamReader(Console.OpenStandardInput(), Encoding.UTF8);
+                while (await input.ReadLineAsync() is { } line)
+                {
+                    if (string.IsNullOrWhiteSpace(line)) continue;
+                    Handle(window, line);
+                }
+            }
+            catch
+            {
+                // A closed pipe is a normal shutdown path.
+            }
+            finally
+            {
+                await window.Dispatcher.InvokeAsync(() => Application.Current.Shutdown());
+            }
+        });
+    }
+
+    public static void Answer(long requestId, string outcome)
+    {
+        Write(new { v = Version, kind = "approval-answer", requestId, outcome });
+    }
+
+    public static void Closed()
+    {
+        try
+        {
+            Write(new { v = Version, kind = "closed" });
+        }
+        catch
+        {
+            // The host may already be gone.
+        }
+    }
+
+    private static void Handle(MainWindow window, string line)
+    {
+        using var doc = JsonDocument.Parse(line);
+        var root = doc.RootElement;
+        if (!root.TryGetProperty("kind", out var kindElement)) return;
+        if (!root.TryGetProperty("v", out var versionElement) || versionElement.GetInt32() != Version) return;
+
+        switch (kindElement.GetString())
+        {
+            case "state":
+            {
+                var state = root.TryGetProperty("state", out var stateElement)
+                    ? stateElement.GetString() ?? "idle"
+                    : "idle";
+                var text = root.TryGetProperty("text", out var textElement)
+                    ? textElement.GetString()
+                    : null;
+                window.Dispatcher.Invoke(() => window.SetState(state, text));
+                break;
+            }
+            case "approval-request":
+            {
+                var requestId = root.TryGetProperty("requestId", out var idElement)
+                    ? idElement.GetInt64()
+                    : 0;
+                var action = root.TryGetProperty("action", out var actionElement)
+                    ? actionElement.GetString() ?? "需要审批"
+                    : "需要审批";
+                window.Dispatcher.Invoke(() => window.ShowApproval(requestId, action));
+                break;
+            }
+            case "approval-resolved":
+            {
+                var requestId = root.TryGetProperty("requestId", out var idElement)
+                    ? idElement.GetInt64()
+                    : 0;
+                window.Dispatcher.Invoke(() => window.ResolveApproval(requestId));
+                break;
+            }
+            case "shutdown":
+                window.Dispatcher.Invoke(() => Application.Current.Shutdown());
+                break;
+        }
+    }
+
+    private static void Write(object message)
+    {
+        var json = JsonSerializer.Serialize(message, JsonOptions);
+        var writer = Output;
+        writer.WriteLine(json);
+        writer.Flush();
+    }
+}
