@@ -95,6 +95,8 @@ License: MIT, Copyright (c) 2026 yunhaibeidu.
   `agents.resume({ resumeSessionId })`, so an open but inactive session can be
   used. Diagnostics are appended to `%TEMP%\dsh-pet-mate-chat.log` (flags and
   error categories only, never message text).
+- Settings window restyled: dark rounded border, custom title bar, content
+  auto-height with a scroll fallback; no large empty area or white chrome.
 
 ## Decisions
 
