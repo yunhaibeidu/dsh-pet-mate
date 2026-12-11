@@ -1,0 +1,20 @@
+node_modules/
+lib/
+dist/
+*.tgz
+
+# editor / OS
+.vs/
+.vscode/
+.DS_Store
+*.user
+
+# .NET helper build output
+bin/
+obj/
+
+# local character assets (never commit these)
+assets/characters/
+assets/*.gif
+assets/*.png
+!assets/placeholder.png

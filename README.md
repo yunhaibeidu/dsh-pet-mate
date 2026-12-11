@@ -1,0 +1,66 @@
+# dsh-pet-mate
+
+A desktop pet mate for **DeepSeek Harness (DSH)**. Windows first.
+
+> Early scaffold. This commit only proves the host bundle loads and reserves
+> the approval hook. The native pet window and the approval card are next.
+
+## Planned
+
+- Native transparent Windows pet (WPF, .NET 10)
+- Status bubble driven by real DSH session events
+- Approve / reject from the pet bubble (compact card)
+- Follow the selected DSH session and remember the last selection
+- Bring your own character: import GIF / PNG; assets stay local
+
+## Character assets
+
+This repository does **not** bundle any character art. Users import their own
+GIF / PNG through the pet settings; those files stay on the local machine.
+Do not redistribute artwork you do not own.
+
+## Requirements
+
+- DSH `0.2.2-rc.5` (tested; newer versions may need adapter changes)
+- Node.js `>= 22.19` for building the host plugin
+- .NET 10 SDK for the desktop helper (planned)
+
+## Development
+
+```bash
+npm install
+npm run build
+```
+
+The host entry is `src/index.ts`; the built output goes to `lib/`.
+
+## Install
+
+Not released yet. Later this will be installed through the DSH plugin page
+from a release `.tgz`, or from this repository with a `file:`/`link:` path.
+
+## Distribution and market
+
+This project is not listed in a market yet. The native WPF helper is large, so
+the distribution choice matters:
+
+- GitHub Release `.tgz` + installer, like the original `dsh-png-pet`;
+- a small npm package that downloads the helper on first run, with the user's
+  consent;
+- a web-only pet for market listing, with the native Windows pet distributed
+  separately.
+
+The bundle layout follows the DSH plugin format. A market index entry needs a
+valid `engines.dsh`, a built `lib/`, and an install target (npm, or a
+commit-pinned Git URL).
+
+## Privacy
+
+The pet is intended to be local-only. It must not read credentials, prompts,
+tool arguments, or conversation history beyond what DSH explicitly exposes for
+the selected session. The desktop helper only receives the bounded protocol
+messages defined by this project.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
