@@ -50,7 +50,7 @@ internal static class ProtocolReader
             }
             finally
             {
-                await window.Dispatcher.InvokeAsync(() => Application.Current.Shutdown());
+                await window.Dispatcher.InvokeAsync(() => System.Windows.Application.Current.Shutdown());
             }
         });
     }
@@ -112,7 +112,7 @@ internal static class ProtocolReader
                 break;
             }
             case "shutdown":
-                window.Dispatcher.Invoke(() => Application.Current.Shutdown());
+                window.Dispatcher.Invoke(() => System.Windows.Application.Current.Shutdown());
                 break;
         }
     }
@@ -125,3 +125,4 @@ internal static class ProtocolReader
         writer.Flush();
     }
 }
+

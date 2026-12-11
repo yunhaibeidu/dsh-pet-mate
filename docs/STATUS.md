@@ -41,6 +41,9 @@ License: MIT, Copyright (c) 2026 yunhaibeidu.
   `session/disposed` to thinking/working/output/completed/error, ignoring
   subagents. Unit tests: 4/4. Installed `lib/` updated; restart pending.
   Status labels: 思考中 / 工作中 / 回复中 / 已完成 / 发生错误.
+- Tray icon added (`desktop/PetTrayIcon.cs`): double-click toggles the pet,
+  menu offers 显示/隐藏 and 退出. The self-contained runtime was rebuilt and
+  copied into the installed package; restart pending.
 
 ## Decisions
 
@@ -70,7 +73,7 @@ License: MIT, Copyright (c) 2026 yunhaibeidu.
    card layout/size polish later.
 7. ~~Package a `.tgz`~~ — done (`dist/dsh-pet-mate-0.1.0.tgz`), installed and
    verified end-to-end.
-8. Tray icon + show/hide.
+8. ~~Tray icon + show/hide~~ — done; installed runtime updated, restart pending.
 
 ## Environment facts
 

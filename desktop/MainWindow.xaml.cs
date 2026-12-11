@@ -18,10 +18,10 @@ public partial class MainWindow : Window
         StatusText.Text = string.IsNullOrWhiteSpace(text) ? state : text;
         StatusText.Foreground = state switch
         {
-            "waiting" => Brushes.Khaki,
-            "error" => Brushes.LightCoral,
-            "working" or "thinking" => Brushes.LightSkyBlue,
-            _ => Brushes.LightGray,
+            "waiting" => System.Windows.Media.Brushes.Khaki,
+            "error" => System.Windows.Media.Brushes.LightCoral,
+            "working" or "thinking" => System.Windows.Media.Brushes.LightSkyBlue,
+            _ => System.Windows.Media.Brushes.LightGray,
         };
     }
 
@@ -61,6 +61,6 @@ public partial class MainWindow : Window
 
     private void Exit_Click(object sender, RoutedEventArgs e)
     {
-        Application.Current.Shutdown();
+        System.Windows.Application.Current.Shutdown();
     }
 }
