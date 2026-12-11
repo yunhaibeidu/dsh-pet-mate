@@ -6,6 +6,7 @@ export const name = 'dsh-pet-mate'
 
 type ApprovalRequest = {
   agent?: { session?: { id?: string } }
+  toolName?: string
   tool?: string
   signal?: AbortSignal
 }

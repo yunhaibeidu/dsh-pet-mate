@@ -3,6 +3,7 @@ import type { ApprovalOutcome, HelperMessage } from './protocol.js'
 
 type ApprovalRequest = {
   agent?: { session?: { id?: string } }
+  toolName?: string
   tool?: string
   signal?: AbortSignal
 }
@@ -33,7 +34,7 @@ export class ApprovalBridge {
     if (request.signal?.aborted) return Promise.resolve('cancelled')
 
     const requestId = ++this.nextRequestId
-    const action = actionLabel(request.tool)
+    const action = actionLabel(request.toolName ?? request.tool)
     return new Promise<ApprovalOutcome>((resolve) => {
       const pending: PendingApproval = { resolve, signal: request.signal }
       if (request.signal !== undefined) {

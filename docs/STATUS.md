@@ -31,6 +31,12 @@ License: MIT, Copyright (c) 2026 yunhaibeidu.
   `dist/dsh-pet-mate-0.1.0.tgz` (59.4 MB).
 - The package was installed into the `desktop` profile as
   `dsh-pet-mate@0.1.0` and enabled. End-to-end test waits for a DSH restart.
+- **End-to-end approval verified**: DSH approval request → helper card →
+  「允许本次」 → command executed → card shows 「已处理」.
+- The first card showed the fallback label because DSH names the field
+  `toolName`, not `tool`. `src/approval-bridge.ts` now reads `toolName`; the
+  built `lib/` was copied into the installed plugin. A DSH restart is needed
+  for the label fix to load.
 
 ## Decisions
 
@@ -55,9 +61,10 @@ License: MIT, Copyright (c) 2026 yunhaibeidu.
 4. ~~Host bridge~~ — done (`src/helper-process.ts`, `src/approval-bridge.ts`);
    unit-tested.
 5. Status bubble from DSH session events.
-6. Compact approval card: helper UI exists; end-to-end install test next.
-7. ~~Package a `.tgz`~~ — done (`dist/dsh-pet-mate-0.1.0.tgz`), installed into
-   the `desktop` profile; restart and end-to-end approval test pending.
+6. Compact approval card: e2e verified; `toolName` label fix needs a restart;
+   card layout/size polish later.
+7. ~~Package a `.tgz`~~ — done (`dist/dsh-pet-mate-0.1.0.tgz`), installed and
+   verified end-to-end.
 8. Tray icon + show/hide.
 
 ## Environment facts
