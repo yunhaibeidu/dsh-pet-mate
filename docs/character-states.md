@@ -63,7 +63,15 @@
 }
 ```
 
-当前本机配置已经用 `thinking-working`（扶额头/叹气）做了演示，`idle`、`working`、`error` 每次进入会随机在“原动作 / facepalm”中选一个。原配置备份在
-`%LOCALAPPDATA%\dsh-pet-mate\character\character.json.bak-before-shared`。
+当前本机配置已经用 `thinking-working`（叹气/扶额头）做了演示，并加入了这些共享项：
+
+- `idle`：原待机 + `facepalm`（叹气）+ `speaking`（说话）+ `tsundere`（傲娇）+ `hairflip`（撩发）
+- `thinking`：原思考 + `headpat`（摸头/挥手）+ `facepalm`（叹气）
+- `working` / `error`：原动作 + `facepalm`
+
+注意：当前包里的 `question` 是挥手版（`build_pet_character.py` 的 `wave_01`）；旧 V1 的 `question` 才是摸头。想用真正的摸头，需要在设置里切到旧 V1，或把摸头帧换进当前 `question`。
+
+待机现在有 5 个候选（含原待机），均匀随机时“安静站着”只占 1/5，可能偏忙；如果觉得太频繁，可以减少 `idle` 的 variants，或以后加权重。原配置备份在
+`%LOCALAPPDATA%\dsh-pet-mate\character\character.json.bak-before-idle-mix`（以及更早的 `.bak-before-shared`）。
 
 随机只发生在**进入该状态时**；如果 idle 持续很久，不会在循环中途自动换动作（需要的话可以后续加“每 N 圈随机”）。
