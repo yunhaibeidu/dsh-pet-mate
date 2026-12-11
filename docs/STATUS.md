@@ -105,6 +105,10 @@ License: MIT, Copyright (c) 2026 yunhaibeidu.
   sent with the input. Assistant text streams back into the bubble (60ms
   throttled) and the turn completion updates the status. No history is loaded
   or persisted.
+- Added Cordis `export const inject = ['agents', 'typertGateway']`. Without it,
+  services disappeared after reloads (`gateway=missing`, empty session list);
+  the diagnostic log showed successful sends only while the services happened
+  to be present.
 
 ## Decisions
 

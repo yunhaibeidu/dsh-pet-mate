@@ -6,6 +6,11 @@ import type { ApprovalOutcome, HelperMessage } from './protocol.js'
 
 export const name = 'dsh-pet-mate'
 
+// Cordis only exposes these services after the plugin declares the dependency.
+// Reading ctx.agents without this list throws "cannot get property agents
+// without inject"; ctx.typertGateway is likewise unstable across reloads.
+export const inject = ['agents', 'typertGateway'] as const
+
 type ApprovalRequest = {
   agent?: { session?: { id?: string } }
   toolName?: string
