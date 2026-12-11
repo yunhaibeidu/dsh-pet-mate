@@ -107,7 +107,13 @@ function approvalDetail(request: ApprovalRequest): string | undefined {
   const displayed = request.displayReason
   const text = displayed?.['zh-CN'] ?? displayed?.['zh'] ?? displayed?.en ?? request.reason
   if (typeof text !== 'string') return undefined
-  const normalized = text.replace(/\s+/g, ' ').trim()
+  let normalized = text.replace(/\s+/g, ' ').trim()
+  // DSH prefixes the escalation reason with a permission sentence; the card
+  // only needs the human part ("what will this do").
+  normalized = normalized
+    .replace(/^允许本次操作使用\s+.*?权限[：:]\s*/, '')
+    .replace(/^Allow this operation to use\s+.*?permission[：:]\s*/i, '')
+    .trim()
   if (normalized.length === 0) return undefined
-  return normalized.length > 160 ? `${normalized.slice(0, 159)}…` : normalized
+  return normalized.length > 100 ? `${normalized.slice(0, 99)}…` : normalized
 }

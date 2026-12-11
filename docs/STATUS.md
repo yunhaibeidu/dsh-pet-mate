@@ -48,6 +48,8 @@ License: MIT, Copyright (c) 2026 yunhaibeidu.
   DSH `displayReason`/`reason`, so it can say what the action is. It travels
   only over stdin/stdout and is not persisted. Installed lib/runtime updated;
   restart pending.
+- `detail` now strips DSH's “允许本次操作使用 … 权限：” prefix and caps at
+  100 characters to fit the card; installed `lib/` updated, restart pending.
 
 ## Decisions
 
