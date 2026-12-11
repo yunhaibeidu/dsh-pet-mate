@@ -1,4 +1,5 @@
 import { ApprovalBridge } from './approval-bridge.js'
+import { DialogueBridge } from './dialogue-bridge.js'
 import { HelperProcess, type HelperLogger } from './helper-process.js'
 import { StatusBridge } from './status-bridge.js'
 import type { ApprovalOutcome, HelperMessage } from './protocol.js'
@@ -28,19 +29,24 @@ type PetContext = {
     (name: 'agent/assistant-stream', listener: (payload: unknown) => void): unknown
   }
   effect?: (callback: () => (() => void) | void) => void
+  agents?: {
+    get?: (sessionId: string) => { status?: string; followup?: (message: unknown) => Promise<unknown> } | undefined
+  }
 }
 
 export function apply(ctx: PetContext): void {
   const helper = new HelperProcess(ctx.logger)
   const bridge = new ApprovalBridge(helper)
   const status = new StatusBridge(helper)
+  const dialogue = new DialogueBridge(helper, status, ctx)
 
   helper.on('ready', () => {
     helper.send({ v: 1, kind: 'hello' })
     helper.send({ v: 1, kind: 'state', state: 'idle', text: '已连接' })
   })
   helper.on('message', (message: HelperMessage) => {
-    bridge.answer(message)
+    if (message.kind === 'approval-answer') bridge.answer(message)
+    else if (message.kind === 'input') void dialogue.handle(message)
   })
   helper.on('closed', () => {
     bridge.helperClosed()

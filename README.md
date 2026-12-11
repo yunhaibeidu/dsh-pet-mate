@@ -13,6 +13,15 @@ A desktop pet mate for **DeepSeek Harness (DSH)**. Windows first.
 - Follow the selected DSH session and remember the last selection
 - Bring your own character: import GIF / PNG; assets stay local
 
+## Pet chat
+
+Double-click the pet to open a small input bubble. Enter sends the text to the
+most recently active main DSH session through the platform `ctx.agents` /
+`agent.followup` API; Escape closes the bubble. The MVP keeps no history and
+does not preview replies. Text travels only over the local stdin/stdout JSON
+Lines pipe and is never written to disk. An explicit session picker is the
+next step; until then the pet follows the latest active session.
+
 ## Character assets
 
 This repository does **not** bundle any character art. Users place their own

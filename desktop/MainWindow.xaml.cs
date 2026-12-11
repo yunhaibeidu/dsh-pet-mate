@@ -20,6 +20,8 @@ public partial class MainWindow : Window
     private bool showStatus = true;
     private SettingsWindow? settingsWindow;
     private long? pendingApprovalId;
+    private long nextChatRequestId;
+    private long activeChatRequestId;
 
     public MainWindow()
     {
@@ -265,6 +267,12 @@ public partial class MainWindow : Window
         if (e.ButtonState != MouseButtonState.Pressed) return;
         // While an approval is open, let its buttons and scrollbar handle input.
         if (ApprovalPanel.Visibility == Visibility.Visible) return;
+        if (e.ClickCount >= 2)
+        {
+            OpenChat();
+            e.Handled = true;
+            return;
+        }
         var start = PointToScreen(e.GetPosition(this));
         try
         {
@@ -278,6 +286,64 @@ public partial class MainWindow : Window
         if (Math.Abs(end.X - start.X) < 4 && Math.Abs(end.Y - start.Y) < 4)
         {
             character.CycleNext();
+        }
+    }
+
+    private void OpenChat()
+    {
+        ChatPanel.Visibility = Visibility.Visible;
+        ChatTargetText.Text = "发送到当前会话";
+        ChatStatusText.Text = string.Empty;
+        ChatInput.Focus();
+        Keyboard.Focus(ChatInput);
+    }
+
+    private void CloseChat_Click(object sender, RoutedEventArgs e)
+    {
+        ChatPanel.Visibility = Visibility.Collapsed;
+    }
+
+    private void ChatInput_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter)
+        {
+            SendChat();
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Escape)
+        {
+            ChatPanel.Visibility = Visibility.Collapsed;
+            e.Handled = true;
+        }
+    }
+
+    private void SendChat_Click(object sender, RoutedEventArgs e) => SendChat();
+
+    private void SendChat()
+    {
+        var text = ChatInput.Text.Trim();
+        if (text.Length == 0) return;
+        activeChatRequestId = ++nextChatRequestId;
+        ProtocolReader.SendInput(activeChatRequestId, text);
+        ChatInput.Clear();
+        ChatStatusText.Text = "发送中…";
+    }
+
+    public void ShowInputStatus(long requestId, string status, string? text)
+    {
+        if (requestId != activeChatRequestId) return;
+        ChatStatusText.Text = status switch
+        {
+            "sent" => "已发送",
+            "queued" => "已排队（当前回合运行中）",
+            "rejected" => "发送失败",
+            "no-session" => "没有活动会话，先在 DSH 里打开一个会话",
+            "session-unavailable" => "会话暂不可用，请稍后重试",
+            _ => status,
+        };
+        if (!string.IsNullOrWhiteSpace(text))
+        {
+            ChatStatusText.Text += $"：{text}";
         }
     }
 

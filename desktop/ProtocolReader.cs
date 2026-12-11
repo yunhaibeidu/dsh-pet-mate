@@ -60,6 +60,11 @@ internal static class ProtocolReader
         Write(new { v = Version, kind = "approval-answer", requestId, outcome });
     }
 
+    public static void SendInput(long requestId, string text)
+    {
+        Write(new { v = Version, kind = "input", requestId, text });
+    }
+
     public static void Closed()
     {
         try
@@ -112,6 +117,20 @@ internal static class ProtocolReader
                     ? idElement.GetInt64()
                     : 0;
                 window.Dispatcher.Invoke(() => window.ResolveApproval(requestId));
+                break;
+            }
+            case "input-status":
+            {
+                var requestId = root.TryGetProperty("requestId", out var idElement)
+                    ? idElement.GetInt64()
+                    : 0;
+                var status = root.TryGetProperty("status", out var statusElement)
+                    ? statusElement.GetString() ?? "rejected"
+                    : "rejected";
+                var text = root.TryGetProperty("text", out var textElement)
+                    ? textElement.GetString()
+                    : null;
+                window.Dispatcher.Invoke(() => window.ShowInputStatus(requestId, status, text));
                 break;
             }
             case "shutdown":

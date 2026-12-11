@@ -78,6 +78,11 @@ License: MIT, Copyright (c) 2026 yunhaibeidu.
   `variants` for several states. The local character config now adds
   `thinking-working` as `facepalm` to `idle`/`working`/`error` (backed up as
   `character.json.bak-before-shared`). Runtime installed; restart pending.
+- Dialogue MVP: double-click the pet opens an input bubble; Enter sends the
+  text to the most recently active main session through `ctx.agents` /
+  `agent.followup`; Escape closes. No history, preview, attachments, or
+  persistence. Explicit session picker is the next step. Runtime installed;
+  restart pending.
 
 ## Decisions
 

@@ -14,6 +14,7 @@ export type HostMessage =
   | { v: typeof PROTOCOL_VERSION; kind: 'state'; state: PetState; text?: string }
   | { v: typeof PROTOCOL_VERSION; kind: 'approval-request'; requestId: number; action: string; detail?: string }
   | { v: typeof PROTOCOL_VERSION; kind: 'approval-resolved'; requestId: number; outcome: string }
+  | { v: typeof PROTOCOL_VERSION; kind: 'input-status'; requestId: number; status: string; text?: string }
   | { v: typeof PROTOCOL_VERSION; kind: 'shutdown' }
 
 export type HelperMessage =
@@ -24,4 +25,5 @@ export type HelperMessage =
       requestId: number
       outcome: 'allowed-once' | 'rejected'
     }
+  | { v: typeof PROTOCOL_VERSION; kind: 'input'; requestId: number; text: string }
   | { v: typeof PROTOCOL_VERSION; kind: 'closed' }

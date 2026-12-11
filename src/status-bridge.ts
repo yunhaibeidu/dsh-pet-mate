@@ -14,10 +14,15 @@ type SessionObserverContext = {
  * text. Subagent sessions are ignored; the pet follows the latest main session.
  */
 export class StatusBridge {
-  private lastSessionId?: string
+  private lastSession?: string
   private lastKey = ''
 
   public constructor(private readonly helper: HelperProcess) {}
+
+  /** The most recent main session, used as the pet dialogue target. */
+  public get lastSessionId(): string | undefined {
+    return this.lastSession
+  }
 
   public start(ctx: SessionObserverContext): void {
     ctx.on?.('session/event', (session, event) => {
@@ -29,7 +34,8 @@ export class StatusBridge {
     })
     ctx.on?.('session/disposed', (session) => {
       const id = readSessionId(session)
-      if (id !== undefined && id === this.lastSessionId) {
+      if (id !== undefined && id === this.lastSession) {
+        this.lastSession = undefined
         this.publish('idle', '会话已关闭')
       }
     })
@@ -106,7 +112,7 @@ export class StatusBridge {
   }
 
   private touch(sessionId: string): void {
-    this.lastSessionId = sessionId
+    this.lastSession = sessionId
   }
 
   private publish(state: PetState, text: string): void {
