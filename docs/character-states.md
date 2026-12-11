@@ -69,6 +69,7 @@
 - `thinking`：原思考 + `headpat`（**旧 V1 question 的真摸头**）+ `facepalm`（叹气）
 - `working`：原工作 + `facepalm`（叹气）
 - `error`：原傲娇 + `facepalm`（叹气，保留）
+- `success`：原开心 + `tsundere`（傲娇）
 
 当前包的 `question` 是挥手版（`wave_01`），半透明比例约 14.3%，有已知手指半透明帧，容易显得软；`headpat` 已改为从旧 V1 的 `question` 复制出来的 60 张摸头帧，放在工作区副本的 `headpat\` 目录。待机的挥手改用旧 `responding`（`speaking`），alpha 约 11.4%，发丝正常。
 
@@ -76,8 +77,8 @@
 
 随机规则：**进入该状态时**等概率抽一个；之后每完成 **10 轮循环**，如果该状态有多个候选，会再随机换一个不同动作；单击角色（不拖动）会立即切到下一个候选。每帧不会重抽，没有权重。
 
-工作区副本的待机有 4 个候选（含原待机），安静待机占 25%；错误有 2 个候选（傲娇/叹气），各 50%。备份：
-`assets\pet-character-shared\character.json.bak-before-headpat-clean`；更早的 `.bak-before-idle-tsundere`、`.bak-before-idle-wave` 也在同一目录。
+工作区副本的待机有 4 个候选（含原待机），安静待机占 25%；错误有 2 个候选（傲娇/叹气），success 有 2 个候选（开心/傲娇），各 50%。备份：
+`assets\pet-character-shared\character.json.bak-before-success-tsundere`；更早的 `.bak-before-headpat-clean`、`.bak-before-idle-tsundere`、`.bak-before-idle-wave` 也在同一目录。
 
 ## 自动换 / 点击换
 
