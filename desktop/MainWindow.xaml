@@ -13,6 +13,9 @@
         MouseWheel="Window_MouseWheel">
   <Window.ContextMenu>
     <ContextMenu>
+      <MenuItem Header="设置…" Click="Settings_Click" />
+      <MenuItem Header="重新加载角色" Click="ReloadCharacter_Click" />
+      <Separator />
       <MenuItem Header="退出" Click="Exit_Click" />
     </ContextMenu>
   </Window.ContextMenu>
@@ -34,13 +37,15 @@
                  Visibility="Collapsed"
                  RenderOptions.BitmapScalingMode="HighQuality" />
         </Grid>
-        <TextBlock Text="dsh-pet-mate"
+        <TextBlock x:Name="TitleText"
+                   Text="dsh-pet-mate"
                    Foreground="White"
                    FontSize="16"
                    FontWeight="SemiBold"
                    HorizontalAlignment="Center"
                    Margin="0,12,0,4" />
-        <Border Background="#99000000"
+        <Border x:Name="StatusBorder"
+                Background="#99000000"
                 CornerRadius="8"
                 Padding="6,2"
                 HorizontalAlignment="Center"

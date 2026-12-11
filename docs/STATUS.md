@@ -65,6 +65,9 @@ License: MIT, Copyright (c) 2026 yunhaibeidu.
   randomly per state entry. The card background is transparent, and the mouse
   wheel resizes the character 80–360 px (persisted in local `settings.json`).
   Self-contained runtime rebuilt and installed; restart pending.
+- Right-click **设置…** opens a settings window: size, background color,
+  opacity, show name/status; **重新加载角色** reloads the character without
+  restarting DSH. Runtime installed; restart pending.
 
 ## Decisions
 

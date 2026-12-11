@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
+using MediaColor = System.Windows.Media.Color;
 
 namespace DshPetMate.Desktop;
 
@@ -12,6 +13,11 @@ public partial class MainWindow : Window
     private const double MaxCharacterSize = 360;
     private readonly AnimatedCharacter character;
     private double characterSize = 120;
+    private double backgroundOpacity;
+    private string backgroundColorHex = "#1F2937";
+    private bool showTitle = true;
+    private bool showStatus = true;
+    private SettingsWindow? settingsWindow;
     private long? pendingApprovalId;
 
     public MainWindow()
@@ -21,8 +27,15 @@ public partial class MainWindow : Window
         character.Load();
         LoadSettings();
         ApplyCharacterSize();
+        ApplyBackground();
         Closed += (_, _) => character.Dispose();
     }
+
+    public double CharacterSize => characterSize;
+    public double BackgroundOpacity => backgroundOpacity;
+    public string BackgroundColorHex => backgroundColorHex;
+    public bool ShowTitle => showTitle;
+    public bool ShowStatus => showStatus;
 
     private static string SettingsPath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -35,16 +48,39 @@ public partial class MainWindow : Window
         {
             if (!File.Exists(SettingsPath)) return;
             using var document = JsonDocument.Parse(File.ReadAllText(SettingsPath));
-            if (document.RootElement.TryGetProperty("characterSize", out var element)
-                && element.TryGetDouble(out var value))
-            {
-                characterSize = Math.Clamp(value, MinCharacterSize, MaxCharacterSize);
-            }
+            var root = document.RootElement;
+            characterSize = ReadDouble(root, "characterSize", 120, MinCharacterSize, MaxCharacterSize);
+            backgroundOpacity = ReadDouble(root, "backgroundOpacity", 0, 0, 1);
+            backgroundColorHex = ReadString(root, "backgroundColor") ?? backgroundColorHex;
+            showTitle = ReadBool(root, "showTitle", true);
+            showStatus = ReadBool(root, "showStatus", true);
         }
         catch
         {
-            // A malformed local setting falls back to the default size.
+            // A malformed local setting falls back to defaults.
         }
+    }
+
+    private static double ReadDouble(JsonElement root, string name, double fallback, double min, double max)
+    {
+        return root.TryGetProperty(name, out var element) && element.TryGetDouble(out var value)
+            ? Math.Clamp(value, min, max)
+            : fallback;
+    }
+
+    private static string? ReadString(JsonElement root, string name)
+    {
+        return root.TryGetProperty(name, out var element) && element.ValueKind == JsonValueKind.String
+            ? element.GetString()
+            : null;
+    }
+
+    private static bool ReadBool(JsonElement root, string name, bool fallback)
+    {
+        return root.TryGetProperty(name, out var element)
+            && element.ValueKind is JsonValueKind.True or JsonValueKind.False
+            ? element.GetBoolean()
+            : fallback;
     }
 
     private void SaveSettings()
@@ -53,11 +89,18 @@ public partial class MainWindow : Window
         {
             var directory = Path.GetDirectoryName(SettingsPath);
             if (directory is not null) Directory.CreateDirectory(directory);
-            File.WriteAllText(SettingsPath, JsonSerializer.Serialize(new { characterSize }));
+            File.WriteAllText(SettingsPath, JsonSerializer.Serialize(new
+            {
+                characterSize,
+                backgroundOpacity,
+                backgroundColor = backgroundColorHex,
+                showTitle,
+                showStatus,
+            }));
         }
         catch
         {
-            // Resizing is best effort; never take the pet down.
+            // Settings are best effort; never take the pet down.
         }
     }
 
@@ -66,6 +109,52 @@ public partial class MainWindow : Window
         CharacterHost.Width = characterSize;
         CharacterHost.Height = characterSize;
         Width = Math.Max(240, characterSize + 32);
+    }
+
+    private void ApplyBackground()
+    {
+        var color = ParseColor(backgroundColorHex);
+        var alpha = (byte)Math.Round(Math.Clamp(backgroundOpacity, 0, 1) * 255);
+        DragSurface.Background = new SolidColorBrush(MediaColor.FromArgb(alpha, color.R, color.G, color.B));
+        TitleText.Visibility = showTitle ? Visibility.Visible : Visibility.Collapsed;
+        StatusBorder.Visibility = showStatus ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private static MediaColor ParseColor(string value)
+    {
+        try
+        {
+            return (MediaColor)System.Windows.Media.ColorConverter.ConvertFromString(value);
+        }
+        catch
+        {
+            return MediaColor.FromRgb(31, 41, 55);
+        }
+    }
+
+    public void SetCharacterSize(double value)
+    {
+        var next = Math.Clamp(value, MinCharacterSize, MaxCharacterSize);
+        if (Math.Abs(next - characterSize) < 0.5) return;
+        characterSize = next;
+        ApplyCharacterSize();
+        SaveSettings();
+    }
+
+    public void SetBackground(double opacity, string color)
+    {
+        backgroundOpacity = Math.Clamp(opacity, 0, 1);
+        backgroundColorHex = color;
+        ApplyBackground();
+        SaveSettings();
+    }
+
+    public void SetChromeVisibility(bool title, bool status)
+    {
+        showTitle = title;
+        showStatus = status;
+        ApplyBackground();
+        SaveSettings();
     }
 
     private void Window_MouseWheel(object sender, MouseWheelEventArgs e)
@@ -80,6 +169,24 @@ public partial class MainWindow : Window
         ApplyCharacterSize();
         SaveSettings();
         e.Handled = true;
+    }
+
+    private void Settings_Click(object sender, RoutedEventArgs e)
+    {
+        if (settingsWindow is { IsVisible: true })
+        {
+            settingsWindow.Activate();
+            return;
+        }
+        settingsWindow = new SettingsWindow(this);
+        settingsWindow.Closed += (_, _) => settingsWindow = null;
+        settingsWindow.Show();
+    }
+
+    private void ReloadCharacter_Click(object sender, RoutedEventArgs e)
+    {
+        character.Reload();
+        StatusText.Text = "角色已重新加载";
     }
 
     public void SetState(string state, string? text)

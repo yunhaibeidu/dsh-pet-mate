@@ -43,7 +43,9 @@ entered:
 ```
 
 The character is transparent on the desktop. Use the mouse wheel over the pet
-to resize it from 80 to 360 px; the size is stored in
+to resize it from 80 to 360 px. Right-click the pet for **设置…**: character
+size, background color, background opacity, show name/status, and **重新加载角色**
+(after adding frames without restarting DSH). Settings are stored in
 `%LOCALAPPDATA%\dsh-pet-mate\settings.json`.
 
 The `DSH_PETMATE_CHARACTER_DIR` environment variable overrides that directory for

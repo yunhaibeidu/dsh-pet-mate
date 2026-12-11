@@ -113,6 +113,19 @@ public sealed class AnimatedCharacter : IDisposable
         }
     }
 
+    public void Reload()
+    {
+        timer.Stop();
+        actions = null;
+        root = null;
+        currentAction = null;
+        currentFrames = [];
+        gifDelays = null;
+        frameIndex = 0;
+        image.Source = null;
+        Load();
+    }
+
     public void Dispose()
     {
         timer.Stop();
