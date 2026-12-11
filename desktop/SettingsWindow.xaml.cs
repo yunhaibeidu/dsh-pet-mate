@@ -8,6 +8,11 @@ namespace DshPetMate.Desktop;
 public partial class SettingsWindow : Window
 {
     private readonly MainWindow ownerWindow;
+    private readonly System.Windows.Threading.DispatcherTimer nameTimer = new()
+    {
+        Interval = TimeSpan.FromMilliseconds(400),
+    };
+    private string pendingPetName = string.Empty;
     private bool ready;
 
     public SettingsWindow(MainWindow ownerWindow)
@@ -15,19 +20,48 @@ public partial class SettingsWindow : Window
         InitializeComponent();
         this.ownerWindow = ownerWindow;
         Owner = ownerWindow;
+        nameTimer.Tick += (_, _) => FlushPetName();
         Loaded += OnLoaded;
+        Closed += (_, _) => FlushPetName();
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
+        pendingPetName = ownerWindow.PetName;
+        PetNameBox.Text = ownerWindow.PetName;
         SizeSlider.Value = ownerWindow.CharacterSize;
         OpacitySlider.Value = ownerWindow.BackgroundOpacity * 100;
         SelectColor(ownerWindow.BackgroundColorHex);
         ShowTitleCheck.IsChecked = ownerWindow.ShowTitle;
         ShowStatusCheck.IsChecked = ownerWindow.ShowStatus;
+        NotificationSoundCheck.IsChecked = ownerWindow.NotificationSound;
+        AutoShowOnApprovalCheck.IsChecked = ownerWindow.AutoShowOnApproval;
         UpdateCharacterPath();
         UpdateLabels();
         ready = true;
+    }
+
+    private void PetNameBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (!ready) return;
+        // Typing must not rewrite settings.json on every keystroke.
+        pendingPetName = PetNameBox.Text;
+        nameTimer.Stop();
+        nameTimer.Start();
+    }
+
+    private void FlushPetName()
+    {
+        nameTimer.Stop();
+        if (!ready) return;
+        ownerWindow.SetPetName(pendingPetName);
+    }
+
+    private void NotificationCheck_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!ready) return;
+        ownerWindow.SetNotificationSound(NotificationSoundCheck.IsChecked == true);
+        ownerWindow.SetAutoShowOnApproval(AutoShowOnApprovalCheck.IsChecked == true);
     }
 
     private void UpdateCharacterPath()

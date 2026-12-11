@@ -2,16 +2,14 @@
 
 A desktop pet mate for **DeepSeek Harness (DSH)**. Windows first.
 
-> Early scaffold. This commit only proves the host bundle loads and reserves
-> the approval hook. The native pet window and the approval card are next.
+## What works now
 
-## Planned
-
-- Native transparent Windows pet (WPF, .NET 10)
+- Native transparent Windows pet (WPF, .NET 10) with a tray icon
 - Status bubble driven by real DSH session events
 - Approve / reject from the pet bubble (compact card)
-- Follow the selected DSH session and remember the last selection
-- Bring your own character: import GIF / PNG; assets stay local
+- Pet chat: pick a DSH session, multiline input, streamed reply
+- Bring your own character: GIF / PNG manifest; assets stay local
+- Custom pet name, completion/error bubbles while hidden, tray quick actions
 
 ## Pet chat
 
@@ -23,6 +21,19 @@ final turn is marked complete. The model already receives the full session
 history — the preview is UI-only. The MVP keeps no persisted history and does
 not load old conversation events. Text travels only over the local
 stdin/stdout JSON Lines pipe and is never written to disk.
+
+## Notifications and tray
+
+The pet can be hidden while work continues. While hidden, a finished turn or an
+error shows a small bubble in the tray corner; click it to bring the pet back.
+An approval request either reveals the pet (default) or bubbles, according to
+**设置 → 审批请求时自动显示桌宠** — an approval blocks the agent, so it is never
+silent. Notification sound is off by default and follows the Windows sound
+scheme once enabled.
+
+The tray menu offers **打开聊天**, **设置…**, **显示/隐藏**, **重新加载角色**,
+**退出**; a single left click toggles the pet, and the tooltip mirrors the latest
+status so a hidden pet still reports progress.
 
 ## Character assets
 
@@ -54,10 +65,11 @@ entered:
 ```
 
 The character is transparent on the desktop. Use the mouse wheel over the pet
-to resize it from 80 to 360 px. Right-click the pet for **设置…**: character
-size, background color, background opacity, show name/status, **更换角色…**
-(pick any folder with a character manifest), and **重新加载角色** (after adding
-frames without restarting DSH). Settings are stored in
+to resize it from 80 to 360 px. Right-click the pet for **设置…**: pet name,
+character size, background color, background opacity, show name/status,
+**更换角色…** (pick any folder with a character manifest), notification sound,
+**审批请求时自动显示桌宠**, and **重新加载角色** (after adding frames without
+restarting DSH). Settings are stored in
 `%LOCALAPPDATA%\dsh-pet-mate\settings.json`.
 
 A five-state package is enough: `idle`, `thinking`, `working`, `waiting`,

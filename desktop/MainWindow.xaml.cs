@@ -11,13 +11,22 @@ public partial class MainWindow : Window
 {
     private const double MinCharacterSize = 80;
     private const double MaxCharacterSize = 360;
+    private const string DefaultPetName = "dsh-pet-mate";
+    private const int MaxPetNameLength = 32;
     private readonly AnimatedCharacter character;
     private double characterSize = 120;
     private double backgroundOpacity;
     private string backgroundColorHex = "#1F2937";
     private string? characterDirectory;
+    private string petName = DefaultPetName;
     private bool showTitle = true;
     private bool showStatus = true;
+    private bool notificationSound;
+    private bool autoShowOnApproval = true;
+    private PetTrayIcon? tray;
+    private string lastStatusText = "就绪";
+    private string lastNoticeBody = string.Empty;
+    private DateTime lastNoticeAt = DateTime.MinValue;
     private SettingsWindow? settingsWindow;
     private long? pendingApprovalId;
     private long nextChatRequestId;
@@ -46,6 +55,10 @@ public partial class MainWindow : Window
         : characterDirectory;
     public bool ShowTitle => showTitle;
     public bool ShowStatus => showStatus;
+    public string PetName => petName;
+    public bool NotificationSound => notificationSound;
+    public bool AutoShowOnApproval => autoShowOnApproval;
+    public string StatusSummary => lastStatusText;
 
     private static string DefaultCharacterDirectory => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -68,8 +81,11 @@ public partial class MainWindow : Window
             backgroundOpacity = ReadDouble(root, "backgroundOpacity", 0, 0, 1);
             backgroundColorHex = ReadString(root, "backgroundColor") ?? backgroundColorHex;
             characterDirectory = ReadString(root, "characterDirectory");
+            petName = NormalizePetName(ReadString(root, "petName"));
             showTitle = ReadBool(root, "showTitle", true);
             showStatus = ReadBool(root, "showStatus", true);
+            notificationSound = ReadBool(root, "notificationSound", false);
+            autoShowOnApproval = ReadBool(root, "autoShowOnApproval", true);
         }
         catch
         {
@@ -111,8 +127,11 @@ public partial class MainWindow : Window
                 backgroundOpacity,
                 backgroundColor = backgroundColorHex,
                 characterDirectory = characterDirectory ?? string.Empty,
+                petName,
                 showTitle,
                 showStatus,
+                notificationSound,
+                autoShowOnApproval,
             }));
         }
         catch
@@ -133,6 +152,7 @@ public partial class MainWindow : Window
         var color = ParseColor(backgroundColorHex);
         var alpha = (byte)Math.Round(Math.Clamp(backgroundOpacity, 0, 1) * 255);
         DragSurface.Background = new SolidColorBrush(MediaColor.FromArgb(alpha, color.R, color.G, color.B));
+        TitleText.Text = petName;
         TitleText.Visibility = showTitle ? Visibility.Visible : Visibility.Collapsed;
         StatusBorder.Visibility = showStatus ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -174,13 +194,57 @@ public partial class MainWindow : Window
         SaveSettings();
     }
 
+    /// <summary>Rename the pet; an empty name falls back to the default.</summary>
+    public void SetPetName(string? name)
+    {
+        var next = NormalizePetName(name);
+        if (string.Equals(next, petName, StringComparison.Ordinal)) return;
+        petName = next;
+        TitleText.Text = petName;
+        SaveSettings();
+        tray?.SetName(petName);
+    }
+
+    public void SetNotificationSound(bool enabled)
+    {
+        if (enabled == notificationSound) return;
+        notificationSound = enabled;
+        SaveSettings();
+    }
+
+    public void SetAutoShowOnApproval(bool enabled)
+    {
+        if (enabled == autoShowOnApproval) return;
+        autoShowOnApproval = enabled;
+        SaveSettings();
+    }
+
+    public void AttachTray(PetTrayIcon trayIcon)
+    {
+        tray = trayIcon;
+        tray.SetStatus(lastStatusText);
+    }
+
+    private static string NormalizePetName(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return DefaultPetName;
+        var builder = new System.Text.StringBuilder(name.Length);
+        foreach (var character in name.Trim())
+        {
+            if (!char.IsControl(character)) builder.Append(character);
+        }
+        var text = System.Text.RegularExpressions.Regex.Replace(builder.ToString(), "\\s+", " ");
+        if (text.Length == 0) return DefaultPetName;
+        return text.Length > MaxPetNameLength ? text[..MaxPetNameLength] : text;
+    }
+
     public void SetCharacterDirectory(string path)
     {
         if (!Directory.Exists(path)) return;
         characterDirectory = path;
         SaveSettings();
         character.SetRoot(path);
-        StatusText.Text = "角色已切换";
+        SetStatusLine("角色已切换");
     }
 
     public void ResetCharacterDirectory()
@@ -188,7 +252,14 @@ public partial class MainWindow : Window
         characterDirectory = null;
         SaveSettings();
         character.SetRoot(null);
-        StatusText.Text = "使用默认角色目录";
+        SetStatusLine("使用默认角色目录");
+    }
+
+    private void SetStatusLine(string text)
+    {
+        lastStatusText = text;
+        StatusText.Text = text;
+        tray?.SetStatus(text);
     }
 
     private void Window_MouseWheel(object sender, MouseWheelEventArgs e)
@@ -205,7 +276,9 @@ public partial class MainWindow : Window
         e.Handled = true;
     }
 
-    private void Settings_Click(object sender, RoutedEventArgs e)
+    private void Settings_Click(object sender, RoutedEventArgs e) => OpenSettings();
+
+    private void OpenSettings()
     {
         if (settingsWindow is { IsVisible: true })
         {
@@ -217,15 +290,46 @@ public partial class MainWindow : Window
         settingsWindow.Show();
     }
 
-    private void ReloadCharacter_Click(object sender, RoutedEventArgs e)
+    private void ReloadCharacter_Click(object sender, RoutedEventArgs e) => ReloadCharacter();
+
+    private void ReloadCharacter()
     {
         character.Reload();
-        StatusText.Text = "角色已重新加载";
+        lastStatusText = "角色已重新加载";
+        StatusText.Text = lastStatusText;
+        tray?.SetStatus(lastStatusText);
     }
 
-    public void SetState(string state, string? text)
+    /// <summary>Tray entry points reveal the pet first so the action is visible.</summary>
+    public void ShowPet()
     {
-        StatusText.Text = string.IsNullOrWhiteSpace(text) ? state : text;
+        if (!IsVisible) Show();
+        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+        Activate();
+    }
+
+    public void OpenChatFromTray()
+    {
+        ShowPet();
+        OpenChat();
+    }
+
+    public void OpenSettingsFromTray()
+    {
+        ShowPet();
+        OpenSettings();
+    }
+
+    public void ReloadCharacterFromTray()
+    {
+        ShowPet();
+        ReloadCharacter();
+    }
+
+    public void SetState(string state, string? text, string? notificationEvent = null)
+    {
+        lastStatusText = string.IsNullOrWhiteSpace(text) ? state : text;
+        StatusText.Text = lastStatusText;
         StatusText.Foreground = state switch
         {
             "waiting" => System.Windows.Media.Brushes.Khaki,
@@ -234,6 +338,45 @@ public partial class MainWindow : Window
             _ => System.Windows.Media.Brushes.LightGray,
         };
         character.SetAction(CharacterActionFor(state, text));
+        tray?.SetStatus(lastStatusText);
+
+        if (notificationEvent == "completed") NotifyWhenHidden("任务已完成，双击桌宠查看聊天", "completed");
+        else if (notificationEvent == "error") NotifyWhenHidden("任务出错，请打开 DSH 查看", "error");
+    }
+
+    /// <summary>
+    /// A hidden pet gets a bubble. A visible pet already shows the status line,
+    /// so it is not interrupted by a duplicate popup.
+    /// </summary>
+    private void NotifyWhenHidden(string body, string sound)
+    {
+        if (IsVisible) return;
+        var now = DateTime.UtcNow;
+        if (string.Equals(body, lastNoticeBody, StringComparison.Ordinal)
+            && (now - lastNoticeAt).TotalMilliseconds < 4000)
+        {
+            return;
+        }
+        lastNoticeBody = body;
+        lastNoticeAt = now;
+        if (notificationSound) PlaySound(sound);
+        ToastWindow.Present(petName, body, ShowPet);
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool MessageBeep(uint type);
+
+    private static void PlaySound(string kind)
+    {
+        // MB_ICONERROR / MB_ICONEXCLAMATION / MB_ICONASTERISK: the user's own
+        // system sound scheme chooses the actual sound.
+        var type = kind switch
+        {
+            "error" => 0x10u,
+            "approval" => 0x30u,
+            _ => 0x40u,
+        };
+        MessageBeep(type);
     }
 
     private static string CharacterActionFor(string state, string? text) => state switch
@@ -256,6 +399,13 @@ public partial class MainWindow : Window
             ? Visibility.Collapsed
             : Visibility.Visible;
         ApprovalPanel.Visibility = Visibility.Visible;
+        if (!IsVisible)
+        {
+            // An approval blocks the agent, so it must be actionable: either the
+            // pet reveals itself or the bubble points at the tray.
+            if (autoShowOnApproval) ShowPet();
+            else NotifyWhenHidden($"需要审批：{action}", "approval");
+        }
         Activate();
     }
 

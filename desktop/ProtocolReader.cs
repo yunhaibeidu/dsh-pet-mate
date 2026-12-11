@@ -107,7 +107,10 @@ internal static class ProtocolReader
                 var text = root.TryGetProperty("text", out var textElement)
                     ? textElement.GetString()
                     : null;
-                window.Dispatcher.Invoke(() => window.SetState(state, text));
+                var notificationEvent = root.TryGetProperty("event", out var eventElement)
+                    ? eventElement.GetString()
+                    : null;
+                window.Dispatcher.Invoke(() => window.SetState(state, text, notificationEvent));
                 break;
             }
             case "approval-request":

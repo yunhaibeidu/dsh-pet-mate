@@ -1,5 +1,5 @@
 import type { HelperProcess } from './helper-process.js'
-import type { PetState } from './protocol.js'
+import type { PetEvent, PetState } from './protocol.js'
 
 type SessionObserverContext = {
   on?: {
@@ -48,7 +48,7 @@ export class StatusBridge {
       const id = readSessionId(session)
       if (id !== undefined && id === this.lastSession) {
         this.lastSession = undefined
-        this.publish('idle', '会话已关闭')
+        this.publish('idle', '会话已关闭', 'session-closed')
       }
     })
     ctx.on?.('agent/assistant-stream', (payload) => {
@@ -110,8 +110,8 @@ export class StatusBridge {
     if (type === 'turn/end') {
       const kind = readString(readRecord(readRecord(event, 'data'), 'reason'), 'kind')
       this.touch(sessionId)
-      if (kind === 'completed') this.publish('idle', '已完成')
-      else if (kind === 'error' || kind === 'max-tokens') this.publish('error', '发生错误')
+      if (kind === 'completed') this.publish('idle', '已完成', 'completed')
+      else if (kind === 'error' || kind === 'max-tokens') this.publish('error', '发生错误', 'error')
       else this.publish('idle', '空闲')
       this.emitReply(true, sessionId)
     }
@@ -155,12 +155,20 @@ export class StatusBridge {
     this.lastSession = sessionId
   }
 
-  private publish(state: PetState, text: string): void {
+  private publish(state: PetState, text: string, event?: PetEvent): void {
     if (!this.helper.ready) return
-    const key = `${state}\u0000${text}`
-    if (key === this.lastKey) return
-    this.lastKey = key
-    this.helper.send({ v: 1, kind: 'state', state, text })
+    if (event === undefined) {
+      const key = `${state}\u0000${text}`
+      if (key === this.lastKey) return
+      this.lastKey = key
+      this.helper.send({ v: 1, kind: 'state', state, text })
+      return
+    }
+    // One-shot notifications must not be swallowed by the status dedupe: two
+    // turns can finish with identical text while every intermediate state also
+    // repeats. Reset the key so the next plain update is still delivered.
+    this.lastKey = ''
+    this.helper.send({ v: 1, kind: 'state', state, text, event })
   }
 }
 

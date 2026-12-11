@@ -9,9 +9,15 @@ export const PROTOCOL_VERSION = 1 as const
 
 export type PetState = 'idle' | 'thinking' | 'working' | 'waiting' | 'error'
 
+/**
+ * A one-shot notification hint carried by the state message that caused it.
+ * UI only: never persisted, never carries tool arguments or paths.
+ */
+export type PetEvent = 'completed' | 'error' | 'session-closed'
+
 export type HostMessage =
   | { v: typeof PROTOCOL_VERSION; kind: 'hello' }
-  | { v: typeof PROTOCOL_VERSION; kind: 'state'; state: PetState; text?: string }
+  | { v: typeof PROTOCOL_VERSION; kind: 'state'; state: PetState; text?: string; event?: PetEvent }
   | { v: typeof PROTOCOL_VERSION; kind: 'approval-request'; requestId: number; action: string; detail?: string }
   | { v: typeof PROTOCOL_VERSION; kind: 'approval-resolved'; requestId: number; outcome: string }
   | { v: typeof PROTOCOL_VERSION; kind: 'input-status'; requestId: number; status: string; text?: string }

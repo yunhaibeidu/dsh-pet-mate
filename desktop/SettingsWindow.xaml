@@ -41,6 +41,19 @@
                     VerticalScrollBarVisibility="Auto"
                     HorizontalScrollBarVisibility="Disabled">
         <StackPanel Margin="18,0,18,18">
+          <TextBlock Text="名字" FontWeight="SemiBold" />
+          <TextBox x:Name="PetNameBox"
+                   MaxLength="32"
+                   Background="#FF1F2937"
+                   Foreground="White"
+                   CaretBrush="White"
+                   BorderBrush="#334155"
+                   BorderThickness="1"
+                   Padding="6,4"
+                   FontSize="12"
+                   Margin="0,4,0,12"
+                   TextChanged="PetNameBox_TextChanged" />
+
           <TextBlock Text="角色目录" FontWeight="SemiBold" />
           <TextBlock x:Name="CharacterPathText"
                      Foreground="#FFCBD5E1"
@@ -86,6 +99,18 @@
                     Foreground="White"
                     Checked="ChromeCheck_Changed"
                     Unchecked="ChromeCheck_Changed"
+                    Margin="0,2" />
+          <CheckBox x:Name="NotificationSoundCheck"
+                    Content="通知声音"
+                    Foreground="White"
+                    Checked="NotificationCheck_Changed"
+                    Unchecked="NotificationCheck_Changed"
+                    Margin="0,2" />
+          <CheckBox x:Name="AutoShowOnApprovalCheck"
+                    Content="审批请求时自动显示桌宠"
+                    Foreground="White"
+                    Checked="NotificationCheck_Changed"
+                    Unchecked="NotificationCheck_Changed"
                     Margin="0,2,0,12" />
 
           <Button Content="关闭"

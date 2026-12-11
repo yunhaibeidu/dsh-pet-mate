@@ -1,6 +1,6 @@
 # dsh-pet-mate — status and handoff
 
-Updated: 2026-12-11
+Updated: 2026-12-12
 
 Repository: <https://github.com/yunhaibeidu/dsh-pet-mate>
 License: MIT, Copyright (c) 2026 yunhaibeidu.
@@ -116,6 +116,29 @@ License: MIT, Copyright (c) 2026 yunhaibeidu.
   placeholder/new empty sessions no longer appear as unknown entries.
 - Chat input is multiline and auto-grows up to 110px with a vertical
   scrollbar; Enter sends, Shift+Enter inserts a newline.
+- Batch A — custom name: the settings window has a 名字 box; `petName` is
+  persisted (default `dsh-pet-mate`, control characters stripped, whitespace
+  collapsed, max 32 chars) and applied live to the pet title, the tray menu
+  header, and the notification bubble title. Typing uses a 400ms debounce so
+  `settings.json` is not rewritten on every keystroke.
+- Batch A — notifications: the `state` protocol message gained an optional
+  `event` (`completed` / `error` / `session-closed`); the status bridge attaches
+  it on turn end. Events bypass the status dedupe, so two turns ending with the
+  same text both notify. While the pet is hidden, completion/error shows a
+  `desktop/ToastWindow.cs` bubble in the tray corner (click returns to the pet);
+  a visible pet is not interrupted.
+- Batch A — approval while hidden: the pet reveals itself by default
+  (`autoShowOnApproval`), because an approval blocks the agent; turning it off
+  shows a 「需要审批：…」 bubble instead. Notification sound is off by default;
+  when enabled it uses the Windows scheme through `MessageBeep`.
+- Batch A — tray quick actions: 打开聊天 / 设置… / 显示隐藏 / 重新加载角色 /
+  退出; a single left click toggles the pet, and the tooltip mirrors the latest
+  status so a hidden pet still reports progress.
+- Unit tests 17/17, including event carry, repeated completions not deduped,
+  and the session-closed event. `lib/` and the self-contained runtime were
+  installed into the `desktop` profile; a DSH restart is pending.
+- Release artifact rebuilt: `dist/dsh-pet-mate-0.1.0.tgz` (72.6 MB) now carries
+  the Batch A `lib/` and runtime; the version stays `0.1.0` until Batch C.
 
 ## Decisions
 
@@ -162,5 +185,6 @@ License: MIT, Copyright (c) 2026 yunhaibeidu.
 
 ## How to resume
 
-Read `README.md`, `docs/architecture.md`, then this file. Do not copy
-`dsh-png-pet` code or character assets. Start from milestone 1.
+Read `README.md`, `docs/HANDOFF.md`, then this file. Do not copy `dsh-png-pet`
+code or character assets. Batch A is done; continue with Batch B in
+`docs/HANDOFF.md`.

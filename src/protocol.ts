@@ -7,11 +7,18 @@ export const PROTOCOL_VERSION = 1 as const
 
 export type PetState = 'idle' | 'thinking' | 'working' | 'waiting' | 'error'
 
+/**
+ * A one-shot, UI-only notification hint. It rides on the `state` message that
+ * caused it, is never persisted, and never carries tool arguments or paths.
+ * The helper decides whether to show it (for example only while hidden).
+ */
+export type PetEvent = 'completed' | 'error' | 'session-closed'
+
 export type ApprovalOutcome = 'allowed-once' | 'rejected' | 'cancelled' | 'unavailable'
 
 export type HostMessage =
   | { v: typeof PROTOCOL_VERSION; kind: 'hello' }
-  | { v: typeof PROTOCOL_VERSION; kind: 'state'; state: PetState; text?: string }
+  | { v: typeof PROTOCOL_VERSION; kind: 'state'; state: PetState; text?: string; event?: PetEvent }
   | { v: typeof PROTOCOL_VERSION; kind: 'approval-request'; requestId: number; action: string; detail?: string }
   | { v: typeof PROTOCOL_VERSION; kind: 'approval-resolved'; requestId: number; outcome: string }
   | { v: typeof PROTOCOL_VERSION; kind: 'input-status'; requestId: number; status: string; text?: string }

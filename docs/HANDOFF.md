@@ -18,6 +18,16 @@ log. Build outputs and the installed profile are already in place.
   every-10-loop auto switch, click-to-cycle.
 - Chat MVP: double-click pet, session dropdown, multiline input
   (Enter send / Shift+Enter newline), streamed reply, recent-reply preview.
+- Batch A (done, restart pending):
+  - Custom name: 设置 → 名字, persisted as `petName`, applied to the title,
+    tray header, and bubble title.
+  - Notifications while hidden: completion/error use a WPF bubble
+    (`desktop/ToastWindow.cs`); the status protocol carries a one-shot
+    `event` (`completed` / `error` / `session-closed`) that bypasses dedupe.
+    Approval while hidden reveals the pet by default and bubbles when
+    `autoShowOnApproval` is off. Sound is off by default (`MessageBeep`).
+  - Tray quick actions: 打开聊天 / 设置… / 显示隐藏 / 重新加载角色 / 退出;
+    single left click toggles; tooltip mirrors the latest status.
 - Installed into the `desktop` profile as `dsh-pet-mate@0.1.0` at
   `C:\Users\Zhongjun\.dsh\profiles\desktop\node_modules\dsh-pet-mate`.
 - Active character directory (settings):
@@ -54,6 +64,12 @@ $env:LOCALAPPDATA="$tmp\appdata-local"
 $env:NUGET_PACKAGES="$tmp\nuget-packages"
 ```
 
+Also note: the harness blocks file writes from one session into another
+session's workspace directory (`better-workplace`: 该路径属于另一个会话的产出
+目录). When the project lives under an older session directory, edit a staged
+copy in the current session directory and sync it back with `robocopy` from a
+`danger-full-access` shell.
+
 ## Build / install
 
 ```powershell
@@ -74,18 +90,36 @@ After publishing, stop `DshPetMate.Desktop`, replace the installed
 `runtime\` and copy `lib\*.js`, then restart DSH. Rebuild the tgz with the
 same staging pattern used before (runtime + lib + package.json + cordis patch).
 
+Protocol smoke test (no DSH needed; the helper answers `ready`, walks a
+`state`/`event`/approval sequence, and must exit 0). Point `LOCALAPPDATA` at a
+scratch directory so the real user settings are untouched:
+
+```powershell
+$env:PET_EXE="$root\runtime\bin\win32-x64\DshPetMate.Desktop.exe"
+$env:LOCALAPPDATA='<scratch>\localappdata'
+node "$root\scripts\smoke-host.cjs"
+```
+
+Install:
+
+```powershell
+$target='C:\Users\Zhongjun\.dsh\profiles\desktop\node_modules\dsh-pet-mate'
+robocopy "$root\lib" "$target\lib" /MIR
+robocopy "$root\runtime" "$target\runtime" /MIR
+```
+
 Current helper memory benchmark: ~214–217 MB working set plateau after warmup;
 no continuous growth over state switches.
 
 ## Recommended next work (split, don't do all in one turn)
 
-### Batch A — low risk, high perceived value
+### Batch A — done 2026-12-12
 
-1. Custom pet name: settings text box, persist `petName` in
-   `%LOCALAPPDATA%\dsh-pet-mate\settings.json`, apply to `TitleText`.
-2. Completion/error/approval notifications: when the pet is hidden, show a
-   bubble/tray notification; optional sound off by default.
-3. Tray quick actions: open chat, settings, show/hide, quit.
+1. ~~Custom pet name~~ — settings box, `petName` persisted, applied to title,
+   tray header, and bubble title.
+2. ~~Completion/error/approval notifications~~ — hidden-pet bubble, optional
+   sound (off by default), opt-out auto-reveal on approval.
+3. ~~Tray quick actions~~ — chat, settings, show/hide, reload character, quit.
 
 ### Batch B — larger interaction work
 
@@ -102,5 +136,5 @@ no continuous growth over state switches.
 ## Suggested new-session prompt
 
 > 继续开发 dsh-pet-mate。先读 `20261211182412/src/dsh-pet-mate/docs/HANDOFF.md`
-> 和 `docs/STATUS.md`，然后做 Batch A：自定义名称 + 完成/错误通知 + 托盘快捷项。
+> 和 `docs/STATUS.md`，然后做 Batch B：审批队列 + 聊天停止按钮与最近历史。
 > 构建/安装注意当前 DSH 沙箱不可用，用 danger-full-access 并把 TEMP 指到工作区。

@@ -49,6 +49,31 @@ test('maps turn end to completed/error', () => {
   assert.equal(state(sent).text, '发生错误')
 })
 
+test('turn end carries a one-shot notification event', () => {
+  const { sent, listeners } = setup()
+  listeners.get('session/event')({ id: 's-1' }, { type: 'turn/end', data: { reason: { kind: 'completed' } } })
+  assert.equal(state(sent).event, 'completed')
+  listeners.get('session/event')({ id: 's-1' }, { type: 'turn/end', data: { reason: { kind: 'error' } } })
+  assert.equal(state(sent).event, 'error')
+})
+
+test('repeated completions are not swallowed by the status dedupe', () => {
+  const { sent, listeners } = setup()
+  const turnEnd = { type: 'turn/end', data: { reason: { kind: 'completed' } } }
+  listeners.get('session/event')({ id: 's-1' }, turnEnd)
+  listeners.get('session/event')({ id: 's-1' }, turnEnd)
+  const events = sent.filter((message) => message.kind === 'state' && message.event === 'completed')
+  assert.equal(events.length, 2)
+})
+
+test('a disposed session marks the pet disconnected', () => {
+  const { sent, listeners } = setup()
+  listeners.get('session/event')({ id: 's-1' }, { type: 'turn/start' })
+  listeners.get('session/disposed')({ id: 's-1' })
+  assert.equal(state(sent).text, '会话已关闭')
+  assert.equal(state(sent).event, 'session-closed')
+})
+
 test('ignores subagent sessions', () => {
   const { sent, listeners } = setup()
   listeners.get('session/event')({ id: 'sub', header: { delegationDepth: 1 } }, { type: 'turn/start' })

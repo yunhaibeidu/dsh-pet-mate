@@ -13,6 +13,7 @@ public partial class App : System.Windows.Application
         MainWindow = window;
         window.Show();
         tray = new PetTrayIcon(window);
+        window.AttachTray(tray);
         ProtocolReader.Start(window);
     }
 
