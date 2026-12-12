@@ -48,6 +48,7 @@ public partial class SettingsWindow : Window
         ShowTitleCheck.IsChecked = ownerWindow.ShowTitle;
         ShowStatusCheck.IsChecked = ownerWindow.ShowStatus;
         NotificationSoundCheck.IsChecked = ownerWindow.NotificationSound;
+        SoundWhenVisibleCheck.IsChecked = ownerWindow.SoundWhenVisible;
         GreetingSoundCheck.IsChecked = ownerWindow.GreetingSound;
         AutoShowOnApprovalCheck.IsChecked = ownerWindow.AutoShowOnApproval;
         RememberPositionCheck.IsChecked = ownerWindow.RememberPosition;
@@ -123,6 +124,12 @@ public partial class SettingsWindow : Window
         nameTimer.Stop();
         if (!ready) return;
         ownerWindow.SetPetName(pendingPetName);
+    }
+
+    private void SoundWhenVisible_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!ready) return;
+        ownerWindow.SetSoundWhenVisible(SoundWhenVisibleCheck.IsChecked == true);
     }
 
     private void NotificationCheck_Changed(object sender, RoutedEventArgs e)
@@ -249,3 +256,5 @@ public partial class SettingsWindow : Window
         }
     }
 }
+
+

@@ -1,6 +1,6 @@
 {
   "name": "dsh-pet-mate",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "A desktop pet mate for DeepSeek Harness: native Windows pet with in-bubble approvals and user-imported characters.",
   "license": "MIT",
   "author": "yunhaibeidu",
@@ -60,4 +60,5 @@
     "typescript": "^5.9.2"
   }
 }
+
 

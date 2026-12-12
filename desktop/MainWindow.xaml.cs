@@ -40,6 +40,7 @@ public partial class MainWindow : Window
     private bool showTitle = true;
     private bool showStatus = true;
     private bool notificationSound;
+    private bool soundWhenVisible = true;
     private bool greetingSound = true;
     private bool autoShowOnApproval = true;
     private PetTrayIcon? tray;
@@ -216,6 +217,7 @@ public partial class MainWindow : Window
             showTitle = ReadBool(root, "showTitle", true);
             showStatus = ReadBool(root, "showStatus", true);
             notificationSound = ReadBool(root, "notificationSound", false);
+            soundWhenVisible = ReadBool(root, "soundWhenVisible", true);
             greetingSound = ReadBool(root, "greetingSound", true);
             autoShowOnApproval = ReadBool(root, "autoShowOnApproval", true);
         }
@@ -280,6 +282,7 @@ public partial class MainWindow : Window
                 showTitle,
                 showStatus,
                 notificationSound,
+                soundWhenVisible,
                 greetingSound,
                 autoShowOnApproval,
             }));
@@ -474,6 +477,15 @@ public partial class MainWindow : Window
         TitleText.Text = petName;
         SaveSettings();
         tray?.SetName(petName);
+    }
+
+    public bool SoundWhenVisible => soundWhenVisible;
+
+    public void SetSoundWhenVisible(bool enabled)
+    {
+        if (enabled == soundWhenVisible) return;
+        soundWhenVisible = enabled;
+        SaveSettings();
     }
 
     public void SetNotificationSound(bool enabled)
@@ -728,6 +740,10 @@ public partial class MainWindow : Window
         {
             lastNotifiedSession = session;
         }
+        if (notificationSound && (soundWhenVisible || !IsVisible) && notificationEvent is "completed" or "error")
+        {
+            PlayEventSound(notificationEvent);
+        }
         if (!IsVisible) UpdateHiddenStatus(state, notificationEvent);
     }
 
@@ -742,10 +758,7 @@ public partial class MainWindow : Window
         var lifetime = sticky
             ? (TimeSpan?)null
             : TimeSpan.FromSeconds(state == "error" ? 8 : 5);
-        if (notificationSound && (notificationEvent is "completed" or "error"))
-        {
-            PlayEventSound(notificationEvent);
-        }
+
         Action onClick = ShowPet;
         if (notificationEvent is "completed" or "error" && !string.IsNullOrWhiteSpace(lastNotifiedSession))
         {
@@ -838,6 +851,7 @@ public partial class MainWindow : Window
         if (approvals.Count == 1) ShowCurrentApproval();
         else UpdateApprovalQueueLabel();
 
+        if (notificationSound && (soundWhenVisible || !IsVisible)) PlayEventSound("approval");
         if (!IsVisible)
         {
             // An approval blocks the agent, so it must be actionable: either the
@@ -848,7 +862,6 @@ public partial class MainWindow : Window
             }
             else
             {
-                if (notificationSound) PlayEventSound("approval");
                 var text = approvals.Count > 1 ? $"需要审批（{approvals.Count} 个）" : $"需要审批：{action}";
                 ToastWindow.Present(petName, text, ShowPet, null);
             }
@@ -1228,6 +1241,14 @@ public partial class MainWindow : Window
         System.Windows.Application.Current.Shutdown();
     }
 }
+
+
+
+
+
+
+
+
 
 
 
