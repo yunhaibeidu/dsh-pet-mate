@@ -95,7 +95,22 @@ export class StatusBridge {
       this.publish('thinking', '思考中…')
       return
     }
-    if (type === 'tool/call' || type === 'tool/result') {
+    if (type === 'tool/call') {
+      this.touch(sessionId)
+      const data = readRecord(event, 'data')
+      const name = readString(data, 'name')
+      if (name === 'ask_user_question') {
+        this.publish('question', '等待你的回答')
+        const payload = questionPayload(readString(data, 'arguments'))
+        if (payload !== undefined) {
+          this.helper.send({ v: 1, kind: 'question', text: payload.text, options: payload.options, session: sessionId })
+        }
+        return
+      }
+      this.publish('working', '工作中…')
+      return
+    }
+    if (type === 'tool/result') {
       this.touch(sessionId)
       this.publish('working', '工作中…')
       return
@@ -216,6 +231,26 @@ export class StatusBridge {
   }
 }
 
+function questionPayload(argumentsText: string | undefined): { text: string; options: { label: string; description?: string }[] } | undefined {
+  if (argumentsText === undefined) return undefined
+  try {
+    const parsed: unknown = JSON.parse(argumentsText)
+    const list = readArray(readRecord(parsed), 'questions')
+    const first = list?.[0]
+    const text = readString(first, 'question')
+    if (text === undefined) return undefined
+    const options = (readArray(first, 'options') ?? []).flatMap((option) => {
+      const label = readString(option, 'label')
+      if (label === undefined) return []
+      const description = readString(option, 'description')
+      return [description === undefined ? { label } : { label, description }]
+    })
+    return { text, options }
+  } catch {
+    return undefined
+  }
+}
+
 function readRecord(value: unknown, key?: string): Record<string, unknown> | undefined {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) return undefined
   const candidate = key === undefined ? value : (value as Record<string, unknown>)[key]
@@ -246,3 +281,5 @@ function isSubagent(value: unknown): boolean {
   const valueDepth = depth.delegationDepth
   return typeof valueDepth === 'number' && valueDepth > 0
 }
+
+

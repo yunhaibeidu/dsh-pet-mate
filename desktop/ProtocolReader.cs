@@ -102,6 +102,22 @@ internal static class ProtocolReader
         }
     }
 
+    private static List<string> ReadOptions(JsonElement root)
+    {
+        var list = new List<string>();
+        if (!root.TryGetProperty("options", out var options) || options.ValueKind != JsonValueKind.Array) return list;
+        foreach (var item in options.EnumerateArray())
+        {
+            if (item.ValueKind == JsonValueKind.Object
+                && item.TryGetProperty("label", out var label)
+                && label.GetString() is { Length: > 0 } value)
+            {
+                list.Add(value);
+            }
+        }
+        return list;
+    }
+
     private static void Handle(MainWindow window, string line)
     {
         using var doc = JsonDocument.Parse(line);
@@ -135,6 +151,15 @@ internal static class ProtocolReader
                     ? sessionElement.GetString()
                     : null;
                 window.Dispatcher.Invoke(() => window.SetState(state, text, notificationEvent, session));
+                break;
+            }
+            case "question":
+            {
+                var text = root.TryGetProperty("text", out var questionElement)
+                    ? questionElement.GetString()
+                    : null;
+                var options = ReadOptions(root);
+                window.Dispatcher.Invoke(() => window.ShowQuestion(text, options));
                 break;
             }
             case "approval-request":
@@ -243,4 +268,5 @@ internal static class ProtocolReader
         writer.Flush();
     }
 }
+
 

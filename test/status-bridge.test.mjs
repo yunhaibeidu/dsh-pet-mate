@@ -109,3 +109,16 @@ test('a pinned session closing marks the pet disconnected', () => {
   listeners.get('session/disposed')({ id: 's-2' })
   assert.equal(state(sent).text, '会话已关闭')
 })
+
+test('maps ask_user_question to question state', () => {
+  const { sent, listeners } = setup()
+  listeners.get('session/event')({ id: 's-1', header: { delegationDepth: 0 } }, { type: 'tool/call', data: { name: 'ask_user_question', arguments: JSON.stringify({ questions: [{ id: 'q1', question: '选哪个？', options: [{ label: 'A' }, { label: 'B' }] }] }) } })
+  assert.equal(state(sent).state, 'question')
+  assert.equal(state(sent).text, '等待你的回答')
+  const question = sent.find((message) => message.kind === 'question')
+  assert.equal(question.text, '选哪个？')
+  assert.deepEqual(question.options.map((option) => option.label), ['A', 'B'])
+  listeners.get('session/event')({ id: 's-1', header: { delegationDepth: 0 } }, { type: 'tool/call', data: { name: 'read_file' } })
+  assert.equal(state(sent).state, 'working')
+  assert.equal(state(sent).text, '工作中…')
+})

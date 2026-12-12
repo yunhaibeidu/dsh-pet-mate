@@ -716,6 +716,7 @@ public partial class MainWindow : Window
         StatusText.Foreground = state switch
         {
             "waiting" => System.Windows.Media.Brushes.Khaki,
+            "question" => System.Windows.Media.Brushes.Khaki,
             "error" => System.Windows.Media.Brushes.LightCoral,
             "working" or "thinking" => System.Windows.Media.Brushes.LightSkyBlue,
             _ => System.Windows.Media.Brushes.LightGray,
@@ -737,7 +738,7 @@ public partial class MainWindow : Window
     /// </summary>
     private void UpdateHiddenStatus(string state, string? notificationEvent)
     {
-        var sticky = state is "thinking" or "working" or "waiting";
+        var sticky = state is "thinking" or "working" or "waiting" or "question";
         var lifetime = sticky
             ? (TimeSpan?)null
             : TimeSpan.FromSeconds(state == "error" ? 8 : 5);
@@ -808,11 +809,22 @@ public partial class MainWindow : Window
         "thinking" => "thinking",
         "working" => text?.Contains("回复中", StringComparison.Ordinal) == true ? "responding" : "working",
         "waiting" => "waiting",
+        "question" => "question",
         "error" => "error",
         "idle" when text?.Contains("已完成", StringComparison.Ordinal) == true => "success",
         "idle" when text?.Contains("会话已关闭", StringComparison.Ordinal) == true => "disconnected",
         _ => "idle",
     };
+
+    /// <summary>Show a question the agent asked through ask_user_question.</summary>
+    public void ShowQuestion(string? text, IReadOnlyList<string> options)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return;
+        var line = text.Trim();
+        if (options.Count > 0) line += "\n选项：" + string.Join(" / ", options);
+        AppendChatHistory("提问", line);
+        ChatStatusText.Text = "在 DSH 里回答这个问题";
+    }
 
     /// <summary>
     /// Queue one approval card. Cards are shown one at a time in arrival order;
@@ -1216,6 +1228,8 @@ public partial class MainWindow : Window
         System.Windows.Application.Current.Shutdown();
     }
 }
+
+
 
 
 

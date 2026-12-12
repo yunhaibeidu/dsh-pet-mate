@@ -5,7 +5,7 @@
 
 export const PROTOCOL_VERSION = 1 as const
 
-export type PetState = 'idle' | 'thinking' | 'working' | 'waiting' | 'error'
+export type PetState = 'idle' | 'thinking' | 'working' | 'waiting' | 'question' | 'error'
 
 /**
  * A one-shot, UI-only notification hint. It rides on the `state` message that
@@ -20,6 +20,7 @@ export type HostMessage =
   | { v: typeof PROTOCOL_VERSION; kind: 'hello' }
   | { v: typeof PROTOCOL_VERSION; kind: 'state'; state: PetState; text?: string; event?: PetEvent; session?: string }
   | { v: typeof PROTOCOL_VERSION; kind: 'approval-request'; requestId: number; action: string; detail?: string; pending?: number; session?: string }
+  | { v: typeof PROTOCOL_VERSION; kind: 'question'; text: string; options?: readonly { label: string; description?: string }[]; session?: string }
   | { v: typeof PROTOCOL_VERSION; kind: 'approval-resolved'; requestId: number; outcome: string; remaining?: number }
   | { v: typeof PROTOCOL_VERSION; kind: 'input-status'; requestId: number; status: string; text?: string }
   | { v: typeof PROTOCOL_VERSION; kind: 'chat-context'; requestId: number; text?: string }
@@ -41,3 +42,4 @@ export type HelperMessage =
   | { v: typeof PROTOCOL_VERSION; kind: 'chat-context'; requestId: number }
   | { v: typeof PROTOCOL_VERSION; kind: 'sessions-open'; requestId: number }
   | { v: typeof PROTOCOL_VERSION; kind: 'closed' }
+
