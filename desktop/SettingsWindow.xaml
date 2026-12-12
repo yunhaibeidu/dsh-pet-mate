@@ -54,6 +54,109 @@
                    Margin="0,4,0,12"
                    TextChanged="PetNameBox_TextChanged" />
 
+          <TextBlock Text="互动台词（每行一条，点三下桌宠随机说一句）" FontWeight="SemiBold" />
+          <TextBox x:Name="LinesBox"
+                   AcceptsReturn="True"
+                   TextWrapping="Wrap"
+                   MaxHeight="110"
+                   Height="70"
+                   VerticalScrollBarVisibility="Auto"
+                   Background="#FF1F2937"
+                   Foreground="White"
+                   CaretBrush="White"
+                   BorderBrush="#334155"
+                   BorderThickness="1"
+                   Padding="6,4"
+                   FontSize="11"
+                   Margin="0,4,0,12" />
+
+          <TextBlock Text="本地 AI（Ollama，可选）" FontWeight="SemiBold" />
+          <TextBlock Text="默认关闭；只与本机地址通信，不会上传会话内容"
+                     Foreground="#FF94A3B8"
+                     FontSize="10"
+                     TextWrapping="Wrap" />
+          <CheckBox x:Name="AiEnabledCheck"
+                    Content="启用：点三下桌宠时由本地模型说一句"
+                    Foreground="White"
+                    Margin="0,4,0,0" />
+          <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+            <TextBlock Text="地址" Foreground="#FFCBD5E1" FontSize="11" VerticalAlignment="Center" Margin="0,0,6,0" />
+            <TextBox x:Name="AiEndpointBox"
+                     Width="218"
+                     Background="#FF1F2937"
+                     Foreground="White"
+                     CaretBrush="White"
+                     BorderBrush="#334155"
+                     BorderThickness="1"
+                     Padding="4,2"
+                     FontSize="11" />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Margin="0,6,0,12">
+            <TextBlock Text="模型" Foreground="#FFCBD5E1" FontSize="11" VerticalAlignment="Center" Margin="0,0,6,0" />
+            <ComboBox x:Name="AiModelBox" Width="176" IsEditable="True" FontSize="11" />
+            <Button Content="刷新" Click="RefreshModels_Click" Margin="8,0,0,0" Padding="8,3" />
+          </StackPanel>
+
+          <TextBlock Text="声音" FontWeight="SemiBold" FontSize="12" Margin="0,4,0,4" />
+
+          <TextBlock Text="事件通知音（完成 / 出错 / 审批）"
+                     Foreground="#FFCBD5E1"
+                     FontSize="11"
+                     Margin="0,2,0,2" />
+          <CheckBox x:Name="NotificationSoundCheck"
+                    Content="开启事件通知音"
+                    Foreground="White"
+                    Checked="NotificationCheck_Changed"
+                    Unchecked="NotificationCheck_Changed"
+                    Margin="0,0,0,4" />
+          <TextBlock x:Name="SoundPathText"
+                     Foreground="#FFCBD5E1"
+                     FontSize="11"
+                     TextWrapping="Wrap"
+                     Margin="0,0,0,6" />
+          <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+            <Button Content="选择音效文件夹…" Click="ChooseSoundFolder_Click" Padding="10,5" Margin="0,0,8,0" />
+            <Button Content="默认目录" Click="ResetSoundFolder_Click" Padding="10,5" Margin="0,0,8,0" />
+            <Button Content="试听" Click="PreviewSound_Click" Padding="10,5" />
+          </StackPanel>
+          <TextBlock x:Name="SoundHintText"
+                     Foreground="#FF94A3B8"
+                     FontSize="10"
+                     TextWrapping="Wrap"
+                     Margin="0,0,0,8" />
+          <TextBlock Text="把 completed / error / approval 的 wav、mp3、wma 放进上面的文件夹；没有文件时用系统提示音。"
+                     Foreground="#FF94A3B8"
+                     FontSize="10"
+                     TextWrapping="Wrap"
+                     Margin="0,0,0,10" />
+
+          <TextBlock Text="启动问候音（独立开关）"
+                     Foreground="#FFCBD5E1"
+                     FontSize="11"
+                     Margin="0,2,0,2" />
+          <CheckBox x:Name="GreetingSoundCheck"
+                    Content="连上 DSH 时播放问候"
+                    Foreground="White"
+                    Checked="SoundCheck_Changed"
+                    Unchecked="SoundCheck_Changed"
+                    Margin="0,0,0,2" />
+          <TextBlock Text="使用同一文件夹里的 greeting.wav / mp3；关掉后启动完全安静，不影响上面的通知音。"
+                     Foreground="#FF94A3B8"
+                     FontSize="10"
+                     TextWrapping="Wrap"
+                     Margin="0,0,0,12" />
+
+          <TextBlock Text="托盘图标" FontWeight="SemiBold" />
+          <TextBlock x:Name="TrayIconPathText"
+                     Foreground="#FFCBD5E1"
+                     FontSize="11"
+                     TextWrapping="Wrap"
+                     Margin="0,2,0,6" />
+          <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+            <Button Content="选择图标…" Click="ChooseTrayIcon_Click" Padding="10,5" Margin="0,0,8,0" />
+            <Button Content="使用默认" Click="ResetTrayIcon_Click" Padding="10,5" />
+          </StackPanel>
+
           <TextBlock Text="角色目录" FontWeight="SemiBold" />
           <TextBlock x:Name="CharacterPathText"
                      Foreground="#FFCBD5E1"
@@ -100,17 +203,23 @@
                     Checked="ChromeCheck_Changed"
                     Unchecked="ChromeCheck_Changed"
                     Margin="0,2" />
-          <CheckBox x:Name="NotificationSoundCheck"
-                    Content="通知声音"
-                    Foreground="White"
-                    Checked="NotificationCheck_Changed"
-                    Unchecked="NotificationCheck_Changed"
-                    Margin="0,2" />
           <CheckBox x:Name="AutoShowOnApprovalCheck"
                     Content="审批请求时自动显示桌宠"
                     Foreground="White"
                     Checked="NotificationCheck_Changed"
                     Unchecked="NotificationCheck_Changed"
+                    Margin="0,2" />
+          <CheckBox x:Name="RememberPositionCheck"
+                    Content="记住并恢复桌宠位置"
+                    Foreground="White"
+                    Checked="LayoutCheck_Changed"
+                    Unchecked="LayoutCheck_Changed"
+                    Margin="0,2" />
+          <CheckBox x:Name="ShowSourceCheck"
+                    Content="审批卡显示来源会话"
+                    Foreground="White"
+                    Checked="LayoutCheck_Changed"
+                    Unchecked="LayoutCheck_Changed"
                     Margin="0,2,0,12" />
 
           <Button Content="关闭"
@@ -122,3 +231,4 @@
     </StackPanel>
   </Border>
 </Window>
+

@@ -22,23 +22,91 @@ public partial class SettingsWindow : Window
         Owner = ownerWindow;
         nameTimer.Tick += (_, _) => FlushPetName();
         Loaded += OnLoaded;
-        Closed += (_, _) => FlushPetName();
+        Closed += (_, _) =>
+        {
+            FlushPetName();
+            ownerWindow.SetInteractionLines(LinesBox.Text);
+            ownerWindow.SetAi(
+                AiEnabledCheck.IsChecked == true,
+                AiEndpointBox.Text,
+                AiModelBox.Text);
+        };
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
         pendingPetName = ownerWindow.PetName;
         PetNameBox.Text = ownerWindow.PetName;
+        LinesBox.Text = ownerWindow.InteractionLinesText;
+        AiEnabledCheck.IsChecked = ownerWindow.AiEnabled;
+        AiEndpointBox.Text = ownerWindow.AiEndpoint;
+        AiModelBox.Text = ownerWindow.AiModel;
+        _ = RefreshModelsAsync();
         SizeSlider.Value = ownerWindow.CharacterSize;
         OpacitySlider.Value = ownerWindow.BackgroundOpacity * 100;
         SelectColor(ownerWindow.BackgroundColorHex);
         ShowTitleCheck.IsChecked = ownerWindow.ShowTitle;
         ShowStatusCheck.IsChecked = ownerWindow.ShowStatus;
         NotificationSoundCheck.IsChecked = ownerWindow.NotificationSound;
+        GreetingSoundCheck.IsChecked = ownerWindow.GreetingSound;
         AutoShowOnApprovalCheck.IsChecked = ownerWindow.AutoShowOnApproval;
+        RememberPositionCheck.IsChecked = ownerWindow.RememberPosition;
+        ShowSourceCheck.IsChecked = ownerWindow.ShowApprovalSource;
         UpdateCharacterPath();
+        SoundPathText.Text = ownerWindow.SoundDirectory;
+        TrayIconPathText.Text = ownerWindow.TrayIconPath;
         UpdateLabels();
         ready = true;
+    }
+
+    private void ChooseTrayIcon_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "选择托盘图标",
+            Filter = "图标文件 (*.ico)|*.ico",
+            CheckFileExists = true,
+        };
+        var current = ownerWindow.TrayIconPath;
+        if (File.Exists(current)) dialog.InitialDirectory = Path.GetDirectoryName(current);
+        if (dialog.ShowDialog(this) != true) return;
+        ownerWindow.SetTrayIconPath(dialog.FileName);
+        TrayIconPathText.Text = ownerWindow.TrayIconPath;
+    }
+
+    private void ResetTrayIcon_Click(object sender, RoutedEventArgs e)
+    {
+        ownerWindow.ResetTrayIconPath();
+        TrayIconPathText.Text = ownerWindow.TrayIconPath;
+    }
+
+    private void ChooseSoundFolder_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Microsoft.Win32.OpenFolderDialog
+        {
+            Title = "选择音效文件夹",
+            Multiselect = false,
+        };
+        var current = ownerWindow.SoundDirectory;
+        if (Directory.Exists(current)) dialog.InitialDirectory = current;
+        if (dialog.ShowDialog(this) != true) return;
+        ownerWindow.SetSoundDirectory(dialog.FolderName);
+        SoundPathText.Text = ownerWindow.SoundDirectory;
+        SoundHintText.Text = string.Empty;
+    }
+
+    private void ResetSoundFolder_Click(object sender, RoutedEventArgs e)
+    {
+        ownerWindow.ResetSoundDirectory();
+        SoundPathText.Text = ownerWindow.SoundDirectory;
+        SoundHintText.Text = string.Empty;
+    }
+
+    private void PreviewSound_Click(object sender, RoutedEventArgs e)
+    {
+        SoundHintText.Text = ownerWindow.PreviewSound()
+            ? "正在播放…"
+            : "这里还没有 completed / error / approval 音效文件";
     }
 
     private void PetNameBox_TextChanged(object sender, TextChangedEventArgs e)
@@ -62,6 +130,33 @@ public partial class SettingsWindow : Window
         if (!ready) return;
         ownerWindow.SetNotificationSound(NotificationSoundCheck.IsChecked == true);
         ownerWindow.SetAutoShowOnApproval(AutoShowOnApprovalCheck.IsChecked == true);
+    }
+
+    private void SoundCheck_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!ready) return;
+        ownerWindow.SetGreetingSound(GreetingSoundCheck.IsChecked == true);
+    }
+
+    private void LayoutCheck_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!ready) return;
+        ownerWindow.SetRememberPosition(RememberPositionCheck.IsChecked == true);
+        ownerWindow.SetShowApprovalSource(ShowSourceCheck.IsChecked == true);
+    }
+
+    /// <summary>Fill the model picker from the local Ollama; keep typed text.</summary>
+    private async Task RefreshModelsAsync()
+    {
+        var typed = AiModelBox.Text;
+        var models = await AiChat.ListModelsAsync(AiEndpointBox.Text);
+        AiModelBox.ItemsSource = models;
+        if (!string.IsNullOrWhiteSpace(typed)) AiModelBox.Text = typed;
+    }
+
+    private async void RefreshModels_Click(object sender, RoutedEventArgs e)
+    {
+        await RefreshModelsAsync();
     }
 
     private void UpdateCharacterPath()

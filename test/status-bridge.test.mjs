@@ -14,7 +14,7 @@ function setup() {
   }
   const bridge = new StatusBridge(helper)
   bridge.start(ctx)
-  return { sent, listeners, helper }
+  return { sent, listeners, helper, bridge }
 }
 
 function state(sent) {
@@ -53,6 +53,7 @@ test('turn end carries a one-shot notification event', () => {
   const { sent, listeners } = setup()
   listeners.get('session/event')({ id: 's-1' }, { type: 'turn/end', data: { reason: { kind: 'completed' } } })
   assert.equal(state(sent).event, 'completed')
+  assert.equal(state(sent).session, 's-1')
   listeners.get('session/event')({ id: 's-1' }, { type: 'turn/end', data: { reason: { kind: 'error' } } })
   assert.equal(state(sent).event, 'error')
 })
@@ -78,4 +79,33 @@ test('ignores subagent sessions', () => {
   const { sent, listeners } = setup()
   listeners.get('session/event')({ id: 'sub', header: { delegationDepth: 1 } }, { type: 'turn/start' })
   assert.equal(sent.length, 0)
+})
+
+test('follows only the pinned session', () => {
+  const { sent, listeners, bridge } = setup()
+  bridge.setPinnedSession('s-2')
+  listeners.get('session/event')({ id: 's-1' }, { type: 'turn/start' })
+  assert.equal(sent.length, 0)
+  listeners.get('session/event')({ id: 's-2' }, { type: 'turn/start' })
+  assert.equal(state(sent).text, '思考中…')
+})
+
+test('follows the latest session again after unpinning', () => {
+  const { sent, listeners, bridge } = setup()
+  bridge.setPinnedSession('s-2')
+  listeners.get('session/event')({ id: 's-1' }, { type: 'turn/start' })
+  assert.equal(sent.length, 0)
+  bridge.setPinnedSession(undefined)
+  listeners.get('session/event')({ id: 's-1' }, { type: 'turn/start' })
+  assert.equal(state(sent).text, '思考中…')
+})
+
+test('a pinned session closing marks the pet disconnected', () => {
+  const { sent, listeners, bridge } = setup()
+  bridge.setPinnedSession('s-2')
+  listeners.get('session/event')({ id: 's-2' }, { type: 'turn/start' })
+  listeners.get('session/disposed')({ id: 's-1' })
+  assert.notEqual(state(sent).text, '会话已关闭')
+  listeners.get('session/disposed')({ id: 's-2' })
+  assert.equal(state(sent).text, '会话已关闭')
 })

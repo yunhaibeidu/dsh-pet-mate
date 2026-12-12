@@ -18,6 +18,9 @@ public sealed class AnimatedCharacter : IDisposable
 {
     private readonly WpfImage image;
     private readonly UIElement placeholder;
+
+    /// <summary>True when a character asset actually loaded (else the pet is a bare card).</summary>
+    public bool HasContent { get; private set; }
     private readonly DispatcherTimer timer = new();
     private BitmapSource[] currentFrames = [];
     private double[]? gifDelays;
@@ -214,6 +217,13 @@ public sealed class AnimatedCharacter : IDisposable
         if (!string.IsNullOrWhiteSpace(rootOverride)) return rootOverride;
         var configured = Environment.GetEnvironmentVariable("DSH_PETMATE_CHARACTER_DIR");
         if (!string.IsNullOrWhiteSpace(configured)) return configured;
+        // Same data-directory override MainWindow uses, so the loaded default
+        // character always matches the one shown in settings.
+        var dataDirectory = Environment.GetEnvironmentVariable("DSH_PETMATE_DATA_DIR");
+        if (!string.IsNullOrWhiteSpace(dataDirectory))
+        {
+            return Path.Combine(dataDirectory, "character");
+        }
         var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         return string.IsNullOrWhiteSpace(local)
             ? null
@@ -248,6 +258,7 @@ public sealed class AnimatedCharacter : IDisposable
         image.Source = currentFrames[0];
         image.Visibility = Visibility.Visible;
         placeholder.Visibility = Visibility.Collapsed;
+        HasContent = true;
         timer.Interval = TimeSpan.FromMilliseconds(Math.Max(20, clip.FrameDurationMs));
         timer.Start();
     }
@@ -276,6 +287,7 @@ public sealed class AnimatedCharacter : IDisposable
         image.Source = currentFrames[0];
         image.Visibility = Visibility.Visible;
         placeholder.Visibility = Visibility.Collapsed;
+        HasContent = true;
         timer.Interval = TimeSpan.FromMilliseconds(Math.Max(40, delays[0]));
         timer.Start();
     }
@@ -304,6 +316,7 @@ public sealed class AnimatedCharacter : IDisposable
         image.Source = currentFrames[0];
         image.Visibility = Visibility.Visible;
         placeholder.Visibility = Visibility.Collapsed;
+        HasContent = true;
         timer.Interval = TimeSpan.FromMilliseconds(100);
         timer.Start();
     }
@@ -320,6 +333,7 @@ public sealed class AnimatedCharacter : IDisposable
         loopsSinceSwitch = 0;
         image.Visibility = Visibility.Collapsed;
         placeholder.Visibility = Visibility.Visible;
+        HasContent = false;
     }
 
     private void Advance()
@@ -470,3 +484,4 @@ public sealed class AnimatedCharacter : IDisposable
         public int FrameDurationMs { get; set; } = 83;
     }
 }
+

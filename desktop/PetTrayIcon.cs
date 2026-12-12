@@ -5,7 +5,8 @@ namespace DshPetMate.Desktop;
 /// <summary>
 /// Tray presence: a quick menu (chat, settings, show/hide, reload, quit), a
 /// single left click that toggles the pet, and a tooltip that mirrors the
-/// latest status so the pet can stay hidden while work continues.
+/// latest status. The icon can come from a user-chosen .ico file so a local
+/// preference survives reinstalls.
 /// </summary>
 public sealed class PetTrayIcon : IDisposable
 {
@@ -13,6 +14,7 @@ public sealed class PetTrayIcon : IDisposable
     private readonly MainWindow window;
     private readonly WinForms.NotifyIcon icon;
     private readonly WinForms.ToolStripMenuItem nameItem;
+    private System.Drawing.Icon? customIcon;
     private string petName;
 
     public PetTrayIcon(MainWindow window)
@@ -31,9 +33,10 @@ public sealed class PetTrayIcon : IDisposable
         menu.Items.Add(new WinForms.ToolStripSeparator());
         menu.Items.Add("退出", null, (_, _) => System.Windows.Application.Current.Shutdown());
 
+        customIcon = LoadIcon(window.TrayIconPath);
         icon = new WinForms.NotifyIcon
         {
-            Icon = System.Drawing.SystemIcons.Application,
+            Icon = customIcon ?? System.Drawing.SystemIcons.Application,
             Text = Trim(petName),
             Visible = true,
             ContextMenuStrip = menu,
@@ -56,6 +59,24 @@ public sealed class PetTrayIcon : IDisposable
         icon.Text = Trim($"{petName} · {status}");
     }
 
+    /// <summary>Switch the tray image; falls back to the system icon if unusable.</summary>
+    public void SetIcon(string path)
+    {
+        var next = LoadIcon(path);
+        if (next is null && path.Length > 0)
+        {
+            // A bad custom file must not leave the tray without an icon.
+            next = LoadIcon(window.TrayIconPath);
+        }
+        icon.Icon = next ?? System.Drawing.SystemIcons.Application;
+        if (!ReferenceEquals(next, customIcon))
+        {
+            var old = customIcon;
+            customIcon = next;
+            if (old is not null && !ReferenceEquals(old, System.Drawing.SystemIcons.Application)) old.Dispose();
+        }
+    }
+
     public void Toggle()
     {
         if (window.IsVisible) window.HidePet();
@@ -66,6 +87,22 @@ public sealed class PetTrayIcon : IDisposable
     {
         icon.Visible = false;
         icon.Dispose();
+        customIcon?.Dispose();
+        customIcon = null;
+    }
+
+    private static System.Drawing.Icon? LoadIcon(string path)
+    {
+        try
+        {
+            return !string.IsNullOrWhiteSpace(path) && System.IO.File.Exists(path)
+                ? new System.Drawing.Icon(path)
+                : null;
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     private static string Trim(string value)

@@ -6,21 +6,29 @@ A desktop pet mate for **DeepSeek Harness (DSH)**. Windows first.
 
 - Native transparent Windows pet (WPF, .NET 10) with a tray icon
 - Status bubble driven by real DSH session events
-- Approve / reject from the pet bubble (compact card)
+- Approve / reject from the pet bubble (compact card); concurrent approvals
+  queue up in the card instead of being pushed back to the DSH UI
 - Pet chat: pick a DSH session, multiline input, streamed reply
 - Bring your own character: GIF / PNG manifest; assets stay local
 - Custom pet name, completion/error bubbles while hidden, tray quick actions
+- Remembers its screen position; approval cards show which session asked
+- Clicking a completion bubble opens the chat preselected to that session
+- Helper watchdog: if the pet process dies, the plugin respawns it
 
 ## Pet chat
 
 Double-click the pet to open a small input bubble. The bubble lists local DSH
 sessions (id + title) so you can pick the target; Enter sends, Escape closes.
-The input is multiline: it grows with the text, scrolls after 110px, and
+Tick **固定跟随此会话** to pin the pet to one session: the status then only
+follows that session and sends go there, instead of jumping to whichever session
+was touched last. The pin is stored in `settings.json` and cleared if the session
+disappears. The input is multiline: it grows with the text, scrolls after 110px, and
 Shift+Enter inserts a newline. Assistant text streams into the bubble and the
-final turn is marked complete. The model already receives the full session
-history — the preview is UI-only. The MVP keeps no persisted history and does
-not load old conversation events. Text travels only over the local
-stdin/stdout JSON Lines pipe and is never written to disk.
+final turn is marked complete. **停止** cancels the turn with the same cause as
+DSH's own stop button (`agent.cancel({ kind: 'user' })`). The last six
+exchanges are kept in memory only (never written to disk) and shown above the
+input. The model already receives the full session history — the preview is
+UI-only. Text travels only over the local stdin/stdout JSON Lines pipe.
 
 ## Notifications and tray
 
@@ -35,7 +43,74 @@ scheme once enabled.
 
 The tray menu offers **打开聊天**, **设置…**, **显示/隐藏**, **重新加载角色**,
 **退出**; a single left click toggles the pet, and the tooltip mirrors the latest
-status too.
+status too. The pet remembers where you put it (设置 → 记住并恢复桌宠位置), and
+clicking a completion bubble opens the chat preselected to the session that
+finished. Approval cards can show their source session (设置 → 审批卡显示来源会话).
+
+Settings groups the sounds explicitly: **事件通知音（完成 / 出错 / 审批）** with its
+own switch and folder, and **启动问候音（独立开关）** which can be muted on its own.
+
+Without character assets the pet is a compact dark card (name + status only);
+drop `character.json`, `character.gif` or `frames/*.png` into the character
+folder and the character appears automatically.
+
+## Interactions
+
+Three quick clicks on the pet make it say one random line in a small bubble
+above its name; the bubble hides itself after a few seconds. Clicking once
+cycles the character variant and double-clicking opens the chat — a third click
+turns the gesture into the random line instead of opening the chat.
+
+The lines live in `%LOCALAPPDATA%\dsh-pet-mate\lines.txt` (plain text, one line
+each, up to 200 lines, 80 characters each) and can also be edited under
+**设置 → 互动台词**. Without that file the built-in defaults are used. This is
+the placeholder for a later local-AI reply: the same bubble can show generated
+text.
+
+## Local AI (Ollama, optional)
+
+Off by default. Under **设置 → 本地 AI** choose the endpoint
+(`http://127.0.0.1:11434` by default) and the model — the picker lists the
+installed models, **刷新** re-reads them, and the box accepts any name. With it
+on, three clicks ask the local model for one short line instead of picking from
+`lines.txt`; any error, timeout or empty reply falls back to those lines.
+
+Only the pet's own chit-chat is sent (system prompt plus the last two
+exchanges); DSH sessions, tool output, files and credentials are never sent, and
+the endpoint is a local address by default. Measured on this machine:
+`qwen2.5vl:3b` (the lightest installed chat model) answers in ~5 s cold
+including load, 2.7 GB VRAM, 100% GPU; warm replies are faster. Switch to
+`qwen2.5:7b-instruct` for better Chinese, or a 1.5B-class model when memory is
+tight.
+
+## Notification sounds (optional, local)
+
+The pet never bundles or downloads audio. Put `greeting.wav`, `completed.wav`,
+`error.wav` and `approval.wav` (also `.mp3` / `.wma`) into
+`%LOCALAPPDATA%\dsh-pet-mate\sounds`, or pick another folder under **设置 →
+通知音效**. `greeting` plays once when the pet connects to DSH; the others fire on
+completion, error and approval. **启动问候音** is an independent switch (default
+on), so the startup line can be muted while keeping the other sounds; **通知声音**
+(default off) gates completion/error/approval. Missing files fall back to the
+Windows system beep and **试听** plays the first one found.
+
+The clips in this machine's folder were generated with `edge-tts` (Microsoft
+Xiaoyi neural voice — the same voice airvoz.com offers) from the `localai` conda
+environment; `sounds-bright` holds a brighter variant, while the older Windows
+system-TTS sets live in `sounds-yaoyao` and `sounds-huihui`. Any file can be
+replaced with any recording.
+
+## Icon
+
+The bundle exports `icon.png` (visible in Plugin Manager / Settings) and the
+desktop helper ships `icon.ico` for the tray (16/24/32 use a face close-up, larger
+sizes the full tile). The tray icon is user-selectable under **设置 → 托盘图标**
+(a local `.ico` path stored in `settings.json`), so a personal icon survives
+reinstalls; the plugin-page icon always comes from the bundle.
+
+The artwork in this repository was supplied by the project owner; confirm
+redistribution rights before publishing it, and replace the files if you use
+different art.
 
 ## Character assets
 
@@ -101,8 +176,19 @@ The host entry is `src/index.ts`; the built output goes to `lib/`.
 
 ## Install
 
-Not released yet. Later this will be installed through the DSH plugin page
-from a release `.tgz`, or from this repository with a `file:`/`link:` path.
+Windows 10/11 (x64). Tested on DSH `0.2.2-rc.5`; the bundle declares
+`>=0.2.2-rc.1 <0.3.0`. The desktop helper is self-contained, so no .NET runtime
+is needed.
+
+1. Get `dsh-pet-mate-0.1.1.tgz` from the release (or build it yourself).
+2. Install it through the DSH plugin page, or add it as a `file:` dependency of
+   the profile, and enable **dsh-pet-mate**.
+3. Restart DSH. The pet appears; right-click it for **设置…**, double-click for
+   chat.
+
+The helper is unsigned, so Windows SmartScreen may prompt on the first launch.
+The plugin makes no network calls; the optional local AI talks to Ollama on
+`127.0.0.1` only.
 
 ## Distribution and market
 

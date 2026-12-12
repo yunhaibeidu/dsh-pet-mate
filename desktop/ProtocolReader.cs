@@ -68,6 +68,18 @@ internal static class ProtocolReader
             Write(new { v = Version, kind = "input", requestId, text, sessionId });
     }
 
+    /// <summary>Ask the host to stop the turn started from this chat bubble.</summary>
+    public static void Cancel(long requestId)
+    {
+        Write(new { v = Version, kind = "cancel", requestId });
+    }
+
+    /// <summary>Tell the host which session the pet should follow (null = latest).</summary>
+    public static void Pin(string? sessionId)
+    {
+        Write(new { v = Version, kind = "pin", sessionId });
+    }
+
     public static void RequestSessions(long requestId)
     {
         Write(new { v = Version, kind = "sessions-open", requestId });
@@ -99,6 +111,15 @@ internal static class ProtocolReader
 
         switch (kindElement.GetString())
         {
+            case "hello":
+                // The handshake always comes first; state the stored pin and
+                // play the optional greeting clip.
+                window.Dispatcher.Invoke(() =>
+                {
+                    window.SendPinState();
+                    window.PlayGreeting();
+                });
+                break;
             case "state":
             {
                 var state = root.TryGetProperty("state", out var stateElement)
@@ -110,7 +131,10 @@ internal static class ProtocolReader
                 var notificationEvent = root.TryGetProperty("event", out var eventElement)
                     ? eventElement.GetString()
                     : null;
-                window.Dispatcher.Invoke(() => window.SetState(state, text, notificationEvent));
+                var session = root.TryGetProperty("session", out var sessionElement)
+                    ? sessionElement.GetString()
+                    : null;
+                window.Dispatcher.Invoke(() => window.SetState(state, text, notificationEvent, session));
                 break;
             }
             case "approval-request":
@@ -124,7 +148,14 @@ internal static class ProtocolReader
                 var detail = root.TryGetProperty("detail", out var detailElement)
                     ? detailElement.GetString()
                     : null;
-                window.Dispatcher.Invoke(() => window.ShowApproval(requestId, action, detail));
+                var pending = root.TryGetProperty("pending", out var pendingElement)
+                    && pendingElement.ValueKind == JsonValueKind.Number
+                    ? pendingElement.GetInt32()
+                    : 1;
+                var source = root.TryGetProperty("session", out var sourceElement)
+                    ? sourceElement.GetString()
+                    : null;
+                window.Dispatcher.Invoke(() => window.ShowApproval(requestId, action, detail, pending, source));
                 break;
             }
             case "approval-resolved":

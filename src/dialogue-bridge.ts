@@ -10,6 +10,8 @@ import type { StatusBridge } from './status-bridge.js'
 type AgentLike = {
   status?: string
   followup?: (message: unknown) => Promise<unknown>
+  /** DSH's user-stop API: `agent.cancel({ kind: 'user' })`. */
+  cancel?: (cause: unknown, options?: { keepInbox?: boolean }) => void
 }
 
 type AgentsService = {
@@ -30,6 +32,8 @@ export type DialogueContext = {
   agents?: AgentsService
   typertGateway?: GatewayLike
   logger?: HelperLogger
+  /** Learn session titles for approval cards and notifications. */
+  onSessionTitle?: (sessionId: string, title: string) => void
 }
 
 const MAX_INPUT_CHARS = 4000
@@ -52,6 +56,7 @@ export class DialogueBridge {
   private fallbackSessionId?: string
   private activeRequestId?: number
   private activeSessionId?: string
+  private activeAgent?: AgentLike
   private lastReplySentAt = 0
   private pendingReply?: { text: string; completed: boolean }
   private replyTimer?: ReturnType<typeof setTimeout>
@@ -78,6 +83,10 @@ export class DialogueBridge {
     if (message.kind === 'sessions-open') {
       const items = await this.fetchSessions()
       this.helper.send({ v: 1, kind: 'sessions', requestId: message.requestId, items })
+      return
+    }
+    if (message.kind === 'cancel') {
+      this.cancel(message.requestId)
       return
     }
     if (message.kind !== 'input') return
@@ -114,6 +123,7 @@ export class DialogueBridge {
 
     this.activeRequestId = message.requestId
     this.activeSessionId = sessionId
+    this.activeAgent = agent
     this.pendingReply = undefined
     const state = agent.status === 'running' ? 'queued' : 'sent'
     this.sendStatus(message.requestId, state)
@@ -125,8 +135,38 @@ export class DialogueBridge {
       this.ctx.logger?.warn?.(`dsh-pet-mate: pet input rejected: ${error instanceof Error ? error.message : String(error)}`)
       this.activeRequestId = undefined
       this.activeSessionId = undefined
+      this.activeAgent = undefined
       this.sendStatus(message.requestId, 'rejected')
     }
+  }
+
+  /**
+   * Stops the turn started from the pet, with the same cause DSH uses for the
+   * user's own stop button, so the model sees an ordinary user cancellation.
+   * The turn's streaming text stops arriving; no history is persisted.
+   */
+  private cancel(requestId: number): void {
+    if (this.activeRequestId === undefined || this.activeRequestId !== requestId) {
+      this.sendStatus(requestId, 'rejected')
+      return
+    }
+    const agent = this.activeAgent
+    const sessionId = this.activeSessionId
+    this.activeRequestId = undefined
+    this.activeSessionId = undefined
+    this.activeAgent = undefined
+    this.pendingReply = undefined
+    if (this.replyTimer !== undefined) {
+      clearTimeout(this.replyTimer)
+      this.replyTimer = undefined
+    }
+    try {
+      agent?.cancel?.({ kind: 'user' })
+      this.diag(`cancel ok session=${sessionId ?? '-'}`)
+    } catch (error) {
+      this.diag(`cancel error session=${sessionId ?? '-'} ${error instanceof Error ? error.message : String(error)}`)
+    }
+    this.sendStatus(requestId, 'cancelled')
   }
 
   private onReply(text: string, completed: boolean, sessionId?: string): void {
@@ -139,6 +179,7 @@ export class DialogueBridge {
       this.sendReply(text, true)
       this.activeRequestId = undefined
       this.activeSessionId = undefined
+      this.activeAgent = undefined
       return
     }
 
@@ -262,6 +303,7 @@ export class DialogueBridge {
         if (id === undefined || id.length === 0) continue
         const title = readSessionTitle(candidate) ?? '未命名会话'
         sessions.push({ id, title })
+        this.ctx.onSessionTitle?.(id, title)
       }
       this.diag(`session.list items=${sessions.length}`)
       return sessions.slice(0, 50)

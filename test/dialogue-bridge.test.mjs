@@ -58,3 +58,27 @@ test('reports rejected when followup throws', async () => {
   assert.deepEqual(sent.map((message) => message.status), ['sent', 'rejected'])
 })
 
+test('cancels the running turn with the user cause', async () => {
+  const calls = []
+  const agent = {
+    status: 'running',
+    followup: async () => {},
+    cancel: (cause) => calls.push(cause),
+  }
+  const { bridge, sent } = setup(agent)
+  await bridge.handle({ v: 1, kind: 'input', requestId: 9, text: 'hello' })
+  await bridge.handle({ v: 1, kind: 'cancel', requestId: 9 })
+  assert.deepEqual(calls, [{ kind: 'user' }])
+  assert.equal(sent.at(-1).kind, 'input-status')
+  assert.equal(sent.at(-1).status, 'cancelled')
+})
+
+test('a cancel for a finished request does not touch the agent', async () => {
+  const calls = []
+  const agent = { status: 'idle', followup: async () => {}, cancel: (cause) => calls.push(cause) }
+  const { bridge, sent } = setup(agent)
+  await bridge.handle({ v: 1, kind: 'cancel', requestId: 42 })
+  assert.deepEqual(calls, [])
+  assert.equal(sent.at(-1).status, 'rejected')
+})
+

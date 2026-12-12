@@ -7,7 +7,7 @@ log. Build outputs and the installed profile are already in place.
 
 ## What is working now
 
-- Own plugin: `G:\test-agent\20261211182412\src\dsh-pet-mate`
+- Own plugin: `<repo>`
   (public repo `https://github.com/yunhaibeidu/dsh-pet-mate`, MIT).
 - No upstream plugin code, no runtime dependency, no `@deepseek-ai/*` import.
   DSH platform event/API names were used as reference only.
@@ -31,9 +31,9 @@ log. Build outputs and the installed profile are already in place.
   - Tray quick actions: 打开聊天 / 设置… / 显示隐藏 / 重新加载角色 / 退出;
     single left click toggles; tooltip mirrors the latest status.
 - Installed into the `desktop` profile as `dsh-pet-mate@0.1.0` at
-  `C:\Users\Zhongjun\.dsh\profiles\desktop\node_modules\dsh-pet-mate`.
+  `%USERPROFILE%\.dsh\profiles\desktop\node_modules\dsh-pet-mate`.
 - Active character directory (settings):
-  `G:\test-agent\20261211182412\assets\pet-character-shared`.
+  `<character-folder>`.
   It uses `variants` + `shared`; see `docs/character-states.md`.
 - User character assets never go into the repo or release.
 
@@ -57,7 +57,7 @@ commands need `danger-full-access`; set `TEMP`/`TMP` to a workspace directory
 for .NET/MSBuild:
 
 ```powershell
-$tmp='G:\test-agent\20261211182412\tmp'
+$tmp='<workspace>\tmp'
 $env:TEMP="$tmp\temp"; $env:TMP="$tmp\temp"
 New-Item -ItemType Directory -Force $env:TEMP | Out-Null
 $env:DOTNET_CLI_HOME="$tmp\dotnet-home"
@@ -75,11 +75,11 @@ copy in the current session directory and sync it back with `robocopy` from a
 ## Build / install
 
 ```powershell
-$dotnet='G:\test-agent\20261211182412\tmp\dotnet\dotnet.exe'
-$root='G:\test-agent\20261211182412\src\dsh-pet-mate'
+$dotnet='<workspace>\tmp\dotnet\dotnet.exe'
+$root='<repo>'
 
 # TS
-& 'C:\Users\Zhongjun\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\node\bin\node.exe' `
+& '%USERPROFILE%\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\node\bin\node.exe' `
   "$root\node_modules\typescript\bin\tsc" -p "$root\tsconfig.json"
 
 # WPF publish (self-contained folder)
@@ -108,6 +108,14 @@ Hidden-notification test: the helper accepts a test-only
 It is inert in normal use. Send `state idle 已完成 event=completed` and the
 bubble appears in the tray corner; clicking it re-shows the pet.
 
+Input/drag test: `DSH_PETMATE_OPEN_CHAT=1` opens the chat bubble at startup so a
+mock host can drive the input box (Enter sends, Shift+Enter newlines) without a
+synthetic double-click. `DSH_PETMATE_DEBUG=1` logs received keys to
+`dsh-pet-mate-keys.log` and bubble placement to `dsh-pet-mate-bubble.log`
+(optionally redirected with `DSH_PETMATE_LOG_DIR`). Samples:
+`<workspace>/tmp/chat-input-test3.ps1`,
+`<workspace>/tmp/drag-with-card-test.ps1`.
+
 Two gotchas when scripting that test (both cost time before):
 - write stdin as UTF-8 **bytes** — PowerShell's redirected `StandardInput`
   writer uses the ANSI code page and produces mojibake;
@@ -119,7 +127,7 @@ bubble placement to `dsh-pet-mate-bubble.log`.
 Install:
 
 ```powershell
-$target='C:\Users\Zhongjun\.dsh\profiles\desktop\node_modules\dsh-pet-mate'
+$target='%USERPROFILE%\.dsh\profiles\desktop\node_modules\dsh-pet-mate'
 robocopy "$root\lib" "$target\lib" /MIR
 robocopy "$root\runtime" "$target\runtime" /MIR
 ```
@@ -139,10 +147,53 @@ no continuous growth over state switches.
 
 ### Batch B — larger interaction work
 
-4. Approval queue: multiple pending approvals instead of claiming one and
-   delegating the rest.
-5. Chat stop button (`agent.cancel({kind:'user'})`) and a bounded recent
-   history view (do not persist message text).
+4. ~~Approval queue~~ — done: up to 3 concurrent approvals claimed, cards
+   queue in the helper (「还有 N 个待审批」), extras still delegate to DSH.
+5. ~~Chat stop button + bounded history~~ — done: the bubble sends `cancel`,
+   the host calls `agent.cancel({ kind: 'user' })`; the last 6 exchanges are
+   kept in memory only (≤120 chars each) and shown above the input.
+
+### Next (after Batch B)
+
+6. Triple-click interaction — done: three quick clicks show a random line in a
+   bubble; lines are editable in `lines.txt` / 设置 → 互动台词. With 设置 →
+   本地 AI enabled the bubble asks a local Ollama model instead and falls back
+   to those lines.
+7. Position memory, approval source, notification navigation and a helper
+   watchdog — done (see STATUS). Settings toggles: 记住并恢复桌宠位置,
+   审批卡显示来源会话.
+8. ~~Sound pack (音效包)~~ — done: 设置 → 通知音效 folder with `greeting` /
+   `completed` / `error` / `approval` files (wav/mp3/wma), played locally through
+   `MediaPlayer` with a system-beep fallback and 试听. Nothing bundled or
+   downloaded. Clips on this machine were generated with `edge-tts`
+   (`zh-CN-XiaoyiNeural`, from the `localai` conda env) into `sounds/`
+   (gentle) and `sounds-bright/` (brighter); older system-TTS sets stay in
+   `sounds-yaoyao/` and `sounds-huihui/`. `edge-tts` needs network (text goes to
+   Microsoft); replace the files to change the voice.
+   Greeting has its own `greetingSound` switch (default on), independent from
+   通知声音.
+9. Default look without assets: compact dark card (window minimum height 100,
+   character host collapses when nothing loads); adding `character.json` /
+   `character.gif` / `frames/*.png` restores the character. Settings groups
+   声音 into 事件通知音 and 启动问候音. Test hook `DSH_PETMATE_OPEN_SETTINGS=1`
+   opens the settings window for screenshots.
+10. Icon: public icon = original maid portrait (white hair/blue eyes), `icon.png` (package root, `icon` field, `./icon` export, 256 KiB limit)
+   for Plugin Manager/Settings, `desktop/icon.ico` (multi-size, face crop for
+   16–32) for the tray shipped beside the helper. Owner-supplied art — confirm
+   rights before publishing. `locale/en.json` / `locale/zh.json` carry
+   meta.title/description. The tray icon can be overridden per user via
+   `trayIconPath` (设置 → 托盘图标), which keeps a personal icon across
+   reinstalls; the plugin-page icon always comes from the bundle.
+9. TTS idea (not built): Windows SAPI has `Microsoft Huihui Desktop` (zh-CN)
+   installed, so speaking tool replies locally needs no model; a local neural
+   voice would need extra tooling (Piper) or a cloud call.
+10. Batch C release: README screenshots, install notes, version 0.1.1, release
+    tgz, optional auto-start.
+
+Test isolation: set `DSH_PETMATE_DATA_DIR` to a scratch folder. The helper's
+settings, `lines.txt` and default character directory then live there;
+`LOCALAPPDATA` alone does not isolate them
+(`Environment.GetFolderPath` uses the Windows known folder, not the variable).
 
 ### Batch C — release
 
@@ -151,6 +202,7 @@ no continuous growth over state switches.
 
 ## Suggested new-session prompt
 
-> 继续开发 dsh-pet-mate。先读 `20261211182412/src/dsh-pet-mate/docs/HANDOFF.md`
+> 继续开发 dsh-pet-mate。先读 `<repo>/docs/HANDOFF.md`
 > 和 `docs/STATUS.md`，然后做 Batch B：审批队列 + 聊天停止按钮与最近历史。
 > 构建/安装注意当前 DSH 沙箱不可用，用 danger-full-access 并把 TEMP 指到工作区。
+

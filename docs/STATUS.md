@@ -14,7 +14,7 @@ License: MIT, Copyright (c) 2026 yunhaibeidu.
 - Local `main` tracks `origin/main`; the pushed history is
   `Initial commit` (remote LICENSE) + `feat: initial dsh-pet-mate scaffold`.
 - .NET 10 SDK `10.0.405` is installed at
-  `G:\test-agent\20261211182412\tmp\dotnet` (workspace-scoped).
+  `<workspace>\tmp\dotnet` (workspace-scoped).
 - The WPF shell exists in `desktop/`: transparent, borderless, topmost,
   no taskbar, draggable, right-click exit. It builds with
   `dotnet build desktop/DshPetMate.Desktop.csproj -c Release`.
@@ -142,8 +142,131 @@ License: MIT, Copyright (c) 2026 yunhaibeidu.
 - Bubble placement now uses the window handle and the physical work area
   instead of `SystemParameters.WorkArea`: on this 3840×2160 / 200% display the
   WPF work area mixed DIP and physical units and pushed the bubble off screen.
+- Approval queue: the host claims up to 3 concurrent approvals (from one or
+  several sessions) instead of delegating every second one to DSH's own UI;
+  anything beyond 3 still delegates. The helper keeps an `approvals` list and
+  shows one card at a time, with 「还有 N 个待审批」 while more are queued; an
+  approval arriving mid-decision only updates that hint, so it cannot replace a
+  card the user is reading. The status line shows 「等待审批（N 个）」. Protocol
+  additions: `approval-request.pending`, `approval-resolved.remaining`.
+- Verified: unit tests 18/18 (queue depth, delegation past 3, waiting text) and
+  a UIA end-to-end test (`<workspace>/tmp/approval-queue-test.ps1`) that
+  queues two approvals, checks the card text and hint, clicks 允许本次/拒绝, and
+  confirms the host receives the right requestId/outcome for each.
+- Fixed: chat Enter did not send. `TextBox` with `AcceptsReturn=true` handles
+  Enter in its class handler, so a bubbling `KeyDown` handler never saw it and
+  Enter/Shift+Enter both inserted a newline. The input now uses
+  `PreviewKeyDown` (Enter sends, Shift+Enter newlines, Esc closes) and an
+  env-gated key log (`DSH_PETMATE_DEBUG=1`) records what WPF actually receives.
+- Fixed: the pet could not be dragged while an approval card was open, because
+  `Window_MouseLeftButtonDown` returned early whenever the card was visible
+  (with the chat open as well, the whole window was effectively frozen).
+  Interactive children (buttons, scrollbars, text boxes, combo boxes) already
+  mark the mouse event handled, so the blanket guard was removed; a real click
+  on 允许本次 still answers the card, and dragging works from the character and
+  card background. Verified by `<workspace>/tmp/drag-with-card-test.ps1`.
+- Chat stop button: the bubble sends `cancel` and the host calls
+  `agent.cancel({ kind: 'user' })` (the same cause DSH's own stop uses; see
+  `dsh-agent` `lib/index.js`). The host validates the requestId, clears the
+  active turn and reports `cancelled`; a cancel for a finished request is
+  ignored and reported as `rejected`. Stop is enabled only while a turn runs.
+- Bounded chat history: the bubble keeps the last 6 exchanges (user + assistant,
+  ≤120 chars each) in memory only — nothing is written to disk, and it is
+  cleared when the helper exits. Shown above the input with the newest at the
+  bottom. Unit tests 20/20; UIA end-to-end
+  (`<workspace>/tmp/chat-stop-test.ps1`) drives 发送 → 停止 → cancelled →
+  completed and checks the history lines and button state.
+- Triple-click interaction: three quick clicks on the pet show one random line
+  in a bubble above its name for ~3.5s. Lines live in
+  `%LOCALAPPDATA%\dsh-pet-mate\lines.txt` (one per line, ≤200 lines, 80 chars
+  each) and are editable in 设置 → 互动台词; missing file falls back to
+  built-in defaults. The second click defers opening the chat by 260ms so a
+  third click can turn the gesture into the random line; a drag never counts as
+  a click. Verified by `<workspace>/tmp/triple-click-test.ps1`.
+- Data directory override `DSH_PETMATE_DATA_DIR` (settings, lines, default
+  character dir). Tests previously assumed `LOCALAPPDATA` isolated them, but
+  `Environment.GetFolderPath(LocalApplicationData)` ignores that variable and
+  used the real user profile; the override makes mock-host tests truly isolated.
+- Multi-session pin: the chat bubble has 固定跟随此会话. When pinned, the status
+  bridge ignores events from other main sessions (and other sessions' assistant
+  streams), the chat always sends to the pinned session, and the pin is stored as
+  `pinnedSessionId` in `settings.json`. The helper sends `pin` on startup and on
+  every change; a missing/disposed pinned session clears the pin with a status
+  hint. Unit tests 23/23 (pinned filter, unpin follows latest, pinned session
+  closing); mock test `<workspace>/tmp/pin-test.ps1` covers startup sync,
+  checkbox toggle and persistence.
+- Local AI (Ollama) on triple-click: 设置 → 本地 AI (enabled off by default,
+  endpoint, model picker filled from `/api/tags`). With it on, three clicks ask
+  `/api/chat` for one short line (system prompt + last two exchanges, 120 token
+  cap, 25s timeout); any failure falls back to `lines.txt`. Only the pet's own
+  chit-chat is sent — never DSH sessions, tool output or files. Verified with a
+  fake Ollama (`<workspace>/tmp/ai-test.ps1`: AI reply shown, server killed →
+  falls back) and one real request to the installed Ollama: `qwen2.5vl:3b`,
+  5.2s cold including load, 2.7 GB VRAM, 100% GPU, 6 tokens.
+- Gesture timing: the chat-open deferral for double-click was widened from 260ms
+  to 400ms so a slightly slower triple click does not open the chat first.
+- Position memory: the pet stores `windowLeft` / `windowTop` (WPF units) and
+  restores them on start when still on screen; saved after every drag. Toggle:
+  设置 → 记住并恢复桌宠位置 (`rememberPosition`, default on). Verified by
+  `<workspace>/tmp/position-source-test.ps1` (restored 500,300 DIP = 1000,600
+  px at 200% DPI, drag saved 536,324).
+- Approval source: the host keeps a session-id → title map fed by session events
+  and the session list, and adds `session` to `approval-request`; the card shows
+  「来自：标题」. Toggle: 设置 → 审批卡显示来源会话 (`showApprovalSource`,
+  default on).
+- Notification navigation: completion/error state messages now carry `session`;
+  clicking the hidden-pet bubble shows the pet and opens the chat preselected to
+  that session (DSH's own view cannot be switched from a plugin).
+- Helper watchdog (host side): a closed helper is respawned after 1s, up to 3
+  consecutive tries; the counter resets once a helper stayed up 30s. Killing the
+  pet no longer needs a DSH restart.
+- Handshake order: the helper now sends `pin` only after the host's `hello`, so
+  `ready` is always the first line the host reads.
+- Local sound pack (音效包): 设置 → 通知音效 picks a folder with
+  `greeting` / `completed` / `error` / `approval` files (`.wav`, `.mp3`,
+  `.wma`); the pet plays the file through WPF `MediaPlayer` (volume 0.8) and
+  falls back to the system beep when a file is missing. `greeting` plays once on
+  the host handshake. Nothing is bundled or downloaded, and the existing
+  通知声音 toggle gates it. 试听 plays the first file found. Verified by
+  `<workspace>/tmp/sound-test.ps1` (greeting + completed files used, then
+  beep after deleting one; decisions logged to `dsh-pet-mate-sound.log` with
+  `DSH_PETMATE_DEBUG=1`).
+- Greeting has its own switch: `greetingSound` (default on) is independent from
+  通知声音, so the startup line can be muted alone; changing it needs no restart
+  for the files themselves. Verified by `<workspace>/tmp/greeting-toggle-test.ps1`
+  (off → no greeting log, on → `file=greeting.wav`).
+- Settings are regrouped: one 声音 section with **事件通知音（完成 / 出错 / 审批）**
+  (switch + folder + 试听) and **启动问候音（独立开关）**, so the two are no longer
+  mixed with unrelated checkboxes.
+- Tray icon is user-selectable: 设置 → 托盘图标 picks a local `.ico`
+  (`trayIconPath` in `settings.json`), so a personal icon survives reinstalls and
+  repacks; the installed bundle still carries its own icon for the plugin page.
+  Verified by `<workspace>/tmp/tray-icon-test.ps1` (path loaded, settings page
+  shows it, helper exits cleanly).
+- Icon: the public icon is the owner-supplied original maid portrait (white
+  hair, blue eyes) exported as `icon.png` (package root, `icon` field +
+  `./icon` export + `files`), and the helper ships a multi-size `icon.ico`
+  (16/24/32 use a face close-up, 48+ the full tile) loaded by the tray with a
+  system-icon fallback. Locale files `locale/en.json` / `locale/zh.json` carry
+  `meta.title` / `meta.description` for the plugin page. The earlier fan-art
+  icon (a derivative of an existing character) is local-only and still present
+  in the unpushed history — rewrite/squash it out before publishing.
+- Default appearance without assets: the placeholder circle was removed, the
+  window minimum height dropped from 330 to 100 (it was reserving character
+  space), and the character host collapses when no asset loaded — the pet is a
+  compact dark card (name + status). Adding `character.json` / `character.gif` /
+  `frames/*.png` brings the character back. Verified by
+  `<workspace>/tmp/layout-test.ps1` (bare card 245px tall vs 525px with
+  assets, settings groups present, screenshot in `tmp/layout/settings.png`).
+- Generated clips for this machine with `edge-tts` (Microsoft Xiaoyi neural voice,
+  the same voice airvoz.com exposes) from the `localai` conda env:
+  「你好呀！」「已经做完了～」「需要审查一下哦～」「出问题啦，需要看看～」.
+  Two sets: `sounds/` (gentle: rate -4%, pitch +3Hz) and `sounds-bright/`
+  (rate +6%, pitch +10Hz); the old system-TTS (Yaoyao) wavs are kept in
+  `sounds-yaoyao/`. The player prefers `.wav` over `.mp3`, so keep one format per
+  event. Files live in the user data dir only, never in the repo.
 - Verified with a mock host plus DPI-aware screenshots
-  (`20261212000402/tmp/bubble-test.ps1`): bubble appears on thinking, updates to
+  (`<workspace>/tmp/bubble-test.ps1`): bubble appears on thinking, updates to
   回复中…, stays sticky, shows 已完成, fades after ~5s, and a click returns the
   pet. The apparent "garbled text" was the test harness writing stdin in the
   ANSI code page; the helper reads UTF-8 and the real host writes UTF-8.
@@ -191,8 +314,8 @@ License: MIT, Copyright (c) 2026 yunhaibeidu.
 - Node: 24.21.0; pnpm: 11.28.5 (bundled with DSH).
 - .NET: only 3.1.426 installed as of this writing; .NET 10 SDK is required for
   the WPF helper.
-- The workspace `G:\test-agent` had a DSH sandbox ACL fix; see the session
-  handoff in `G:\test-agent\20261211182412\docs\` for details.
+- The workspace `<workspace>` had a DSH sandbox ACL fix; see the session
+  handoff in `<workspace>\docs\` for details.
 - The existing `dsh-png-pet` profile entry is separate and uses
   `approvalSurface: pet`; it is not part of this project.
 
@@ -201,3 +324,4 @@ License: MIT, Copyright (c) 2026 yunhaibeidu.
 Read `README.md`, `docs/HANDOFF.md`, then this file. Do not copy `dsh-png-pet`
 code or character assets. Batch A is done; continue with Batch B in
 `docs/HANDOFF.md`.
+

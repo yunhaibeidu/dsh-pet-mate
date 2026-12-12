@@ -18,9 +18,9 @@ export type ApprovalOutcome = 'allowed-once' | 'rejected' | 'cancelled' | 'unava
 
 export type HostMessage =
   | { v: typeof PROTOCOL_VERSION; kind: 'hello' }
-  | { v: typeof PROTOCOL_VERSION; kind: 'state'; state: PetState; text?: string; event?: PetEvent }
-  | { v: typeof PROTOCOL_VERSION; kind: 'approval-request'; requestId: number; action: string; detail?: string }
-  | { v: typeof PROTOCOL_VERSION; kind: 'approval-resolved'; requestId: number; outcome: string }
+  | { v: typeof PROTOCOL_VERSION; kind: 'state'; state: PetState; text?: string; event?: PetEvent; session?: string }
+  | { v: typeof PROTOCOL_VERSION; kind: 'approval-request'; requestId: number; action: string; detail?: string; pending?: number; session?: string }
+  | { v: typeof PROTOCOL_VERSION; kind: 'approval-resolved'; requestId: number; outcome: string; remaining?: number }
   | { v: typeof PROTOCOL_VERSION; kind: 'input-status'; requestId: number; status: string; text?: string }
   | { v: typeof PROTOCOL_VERSION; kind: 'chat-context'; requestId: number; text?: string }
   | { v: typeof PROTOCOL_VERSION; kind: 'sessions'; requestId: number; items: readonly { id: string; title: string }[] }
@@ -36,6 +36,8 @@ export type HelperMessage =
       outcome: 'allowed-once' | 'rejected'
     }
   | { v: typeof PROTOCOL_VERSION; kind: 'input'; requestId: number; text: string; sessionId?: string }
+  | { v: typeof PROTOCOL_VERSION; kind: 'cancel'; requestId: number }
+  | { v: typeof PROTOCOL_VERSION; kind: 'pin'; sessionId?: string | null }
   | { v: typeof PROTOCOL_VERSION; kind: 'chat-context'; requestId: number }
   | { v: typeof PROTOCOL_VERSION; kind: 'sessions-open'; requestId: number }
   | { v: typeof PROTOCOL_VERSION; kind: 'closed' }

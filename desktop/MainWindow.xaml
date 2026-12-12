@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="dsh-pet-mate"
-        Width="240" MinWidth="240" MaxWidth="440" MinHeight="330" MaxHeight="720"
+        Width="240" MinWidth="200" MaxWidth="440" MinHeight="100" MaxHeight="720"
         SizeToContent="Height"
         WindowStyle="None"
         AllowsTransparency="True"
@@ -27,16 +27,26 @@
             MouseLeftButtonDown="Window_MouseLeftButtonDown">
       <StackPanel VerticalAlignment="Center" Margin="16,20">
         <Grid x:Name="CharacterHost" Width="120" Height="120" HorizontalAlignment="Center">
-          <Ellipse x:Name="Placeholder"
-                   Width="72" Height="72"
-                   Fill="#FFE5E7EB"
-                   HorizontalAlignment="Center"
-                   VerticalAlignment="Center" />
+          <Border x:Name="Placeholder" Visibility="Collapsed" />
           <Image x:Name="CharacterImage"
                  Stretch="Uniform"
                  Visibility="Collapsed"
                  RenderOptions.BitmapScalingMode="HighQuality" />
         </Grid>
+        <Border x:Name="QuipBorder"
+                Visibility="Collapsed"
+                Background="#E60B1220"
+                BorderBrush="#334155"
+                BorderThickness="1"
+                CornerRadius="10"
+                Padding="10,6"
+                Margin="0,10,0,0">
+          <TextBlock x:Name="QuipText"
+                     Foreground="#FFE5E7EB"
+                     FontSize="11"
+                     TextAlignment="Center"
+                     TextWrapping="Wrap" />
+        </Border>
         <TextBlock x:Name="TitleText"
                    Text="dsh-pet-mate"
                    Foreground="White"
@@ -77,7 +87,15 @@
                       SelectedValuePath="Id"
                       MaxDropDownHeight="180"
                       Margin="0,4,0,0"
+                      SelectionChanged="ChatSessionBox_SelectionChanged"
                       Visibility="Collapsed" />
+            <CheckBox x:Name="PinCheck"
+                      Content="固定跟随此会话"
+                      Foreground="#FFCBD5E1"
+                      FontSize="10"
+                      Checked="PinCheck_Changed"
+                      Unchecked="PinCheck_Changed"
+                      Margin="0,4,0,0" />
             <ScrollViewer x:Name="ChatContextScroller"
                           Visibility="Collapsed"
                           MaxHeight="90"
@@ -86,6 +104,17 @@
                           Margin="0,6,0,0">
               <TextBlock x:Name="ChatContextText"
                          Foreground="#FFCBD5E1"
+                         FontSize="10"
+                         TextWrapping="Wrap" />
+            </ScrollViewer>
+            <ScrollViewer x:Name="ChatHistoryScroller"
+                          Visibility="Collapsed"
+                          MaxHeight="90"
+                          VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled"
+                          Margin="0,6,0,0">
+              <TextBlock x:Name="ChatHistoryText"
+                         Foreground="#FF94A3B8"
                          FontSize="10"
                          TextWrapping="Wrap" />
             </ScrollViewer>
@@ -105,7 +134,7 @@
                      VerticalScrollBarVisibility="Auto"
                      VerticalContentAlignment="Top"
                      Margin="0,6,0,0"
-                     KeyDown="ChatInput_KeyDown" />
+                     PreviewKeyDown="ChatInput_PreviewKeyDown" />
             <TextBlock Text="Enter 发送 · Shift+Enter 换行"
                        Foreground="#FF94A3B8"
                        FontSize="9"
@@ -115,6 +144,12 @@
                         HorizontalAlignment="Center"
                         Margin="0,8,0,0">
               <Button Content="发送" Click="SendChat_Click" Padding="12,5" Margin="0,0,8,0" />
+              <Button x:Name="StopButton"
+                      Content="停止"
+                      Click="StopChat_Click"
+                      Padding="12,5"
+                      Margin="0,0,8,0"
+                      IsEnabled="False" />
               <Button Content="关闭" Click="CloseChat_Click" Padding="12,5" />
             </StackPanel>
             <TextBlock x:Name="ChatStatusText"
@@ -142,6 +177,20 @@
                        FontWeight="SemiBold"
                        TextAlignment="Center"
                        TextWrapping="Wrap" />
+            <TextBlock x:Name="ApprovalQueueText"
+                       Foreground="#FF94A3B8"
+                       FontSize="10"
+                       TextAlignment="Center"
+                       TextWrapping="Wrap"
+                       Visibility="Collapsed"
+                       Margin="0,2,0,0" />
+            <TextBlock x:Name="ApprovalSourceText"
+                       Foreground="#FF94A3B8"
+                       FontSize="10"
+                       TextAlignment="Center"
+                       TextWrapping="Wrap"
+                       Visibility="Collapsed"
+                       Margin="0,2,0,0" />
             <ScrollViewer x:Name="ApprovalDetailScroller"
                           Visibility="Collapsed"
                           MaxHeight="110"
@@ -171,3 +220,5 @@
     </Border>
   </Grid>
 </Window>
+
+

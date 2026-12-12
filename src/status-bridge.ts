@@ -15,11 +15,28 @@ type SessionObserverContext = {
  */
 export class StatusBridge {
   private lastSession?: string
+  private pinnedSession?: string
   private lastReply = ''
   private lastKey = ''
   private readonly replyListeners = new Set<(text: string, completed: boolean, sessionId?: string) => void>()
 
+  /** Session id → display title, fed by events and the session list. */
+  public onTitle?: (sessionId: string, title: string) => void
+
   public constructor(private readonly helper: HelperProcess) {}
+
+  /**
+   * When a session is pinned, the pet only follows that session's activity, so
+   * the status and the chat stay on one conversation instead of jumping to
+   * whichever session was touched last. Pass undefined to follow the latest.
+   */
+  public setPinnedSession(sessionId?: string): void {
+    this.pinnedSession = sessionId !== undefined && sessionId.length > 0 ? sessionId : undefined
+  }
+
+  public get pinnedSessionId(): string | undefined {
+    return this.pinnedSession
+  }
 
   public onReply(listener: (text: string, completed: boolean, sessionId?: string) => void): () => void {
     this.replyListeners.add(listener)
@@ -46,9 +63,14 @@ export class StatusBridge {
     })
     ctx.on?.('session/disposed', (session) => {
       const id = readSessionId(session)
-      if (id !== undefined && id === this.lastSession) {
+      if (id === undefined) return
+      if (this.pinnedSession !== undefined) {
+        if (id === this.pinnedSession) this.publish('idle', '会话已关闭', 'session-closed', id)
+        return
+      }
+      if (id === this.lastSession) {
         this.lastSession = undefined
-        this.publish('idle', '会话已关闭', 'session-closed')
+        this.publish('idle', '会话已关闭', 'session-closed', id)
       }
     })
     ctx.on?.('agent/assistant-stream', (payload) => {
@@ -63,8 +85,10 @@ export class StatusBridge {
   private onSessionEvent(session: unknown, event: unknown): void {
     const sessionId = readSessionId(session)
     if (sessionId === undefined || isSubagent(session)) return
+    if (this.pinnedSession !== undefined && sessionId !== this.pinnedSession) return
     const type = readString(event, 'type')
     if (type === undefined) return
+    this.rememberTitle(session)
 
     if (type === 'turn/start' || type === 'step/start') {
       this.touch(sessionId)
@@ -110,8 +134,8 @@ export class StatusBridge {
     if (type === 'turn/end') {
       const kind = readString(readRecord(readRecord(event, 'data'), 'reason'), 'kind')
       this.touch(sessionId)
-      if (kind === 'completed') this.publish('idle', '已完成', 'completed')
-      else if (kind === 'error' || kind === 'max-tokens') this.publish('error', '发生错误', 'error')
+      if (kind === 'completed') this.publish('idle', '已完成', 'completed', sessionId)
+      else if (kind === 'error' || kind === 'max-tokens') this.publish('error', '发生错误', 'error', sessionId)
       else this.publish('idle', '空闲')
       this.emitReply(true, sessionId)
     }
@@ -122,6 +146,8 @@ export class StatusBridge {
     const session = readRecord(value, 'agent')
     const sessionId = readSessionId(readRecord(session, 'session'))
     if (sessionId === undefined || isSubagent(readRecord(session, 'session'))) return
+    if (this.pinnedSession !== undefined && sessionId !== this.pinnedSession) return
+    this.rememberTitle(readRecord(session, 'session'))
     const frame = readRecord(value, 'frame')
     if (readString(frame, 'type') !== 'chunk') return
     const chunk = readRecord(frame, 'chunk')
@@ -155,7 +181,18 @@ export class StatusBridge {
     this.lastSession = sessionId
   }
 
-  private publish(state: PetState, text: string, event?: PetEvent): void {
+  /** Learn the durable session title for approval cards and notifications. */
+  private rememberTitle(session: unknown): void {
+    const id = readSessionId(session)
+    if (id === undefined || this.onTitle === undefined) return
+    const projections = readRecord(session, 'projections')
+    const values = readRecord(projections, 'values')
+    const title = readString(values, 'title')
+    if (title === undefined || title.trim().length === 0) return
+    this.onTitle(id, title.trim().slice(0, 80))
+  }
+
+  private publish(state: PetState, text: string, event?: PetEvent, session?: string): void {
     if (!this.helper.ready) return
     if (event === undefined) {
       const key = `${state}\u0000${text}`
@@ -168,7 +205,14 @@ export class StatusBridge {
     // turns can finish with identical text while every intermediate state also
     // repeats. Reset the key so the next plain update is still delivered.
     this.lastKey = ''
-    this.helper.send({ v: 1, kind: 'state', state, text, event })
+    this.helper.send({
+      v: 1,
+      kind: 'state',
+      state,
+      text,
+      event,
+      ...(session !== undefined ? { session } : {}),
+    })
   }
 }
 

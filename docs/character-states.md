@@ -4,7 +4,7 @@
 
 | 包 | 路径 | 说明 |
 |---|---|---|
-| 当前（已复制到本机） | `G:\test-agent\assistant\pet-character` | `build_pet_character.py` 从 `assistant\set` 的 WebP 重新生成；`question` 为挥手（wave_01）；10 状态、609 帧、300×571、约 73.2 MB |
+| 当前（已复制到本机） | `<character-folder>` | `build_pet_character.py` 从 `assistant\set` 的 WebP 重新生成；`question` 为挥手（wave_01）；10 状态、609 帧、300×571、约 73.2 MB |
 | 旧 V1（文档记录的日常版） | `G:\myfile\叹灵\assistant\pet-character` | 色键 + 手修版；`question` 为摸头；带 `question_backup_7714`、`responding - 副本`；10 状态、609 帧、约 72.3 MB |
 
 两套除 `responding` 外，逐帧哈希都不同（重新编码/不同源），**不是简单的同一套副本**。想用哪套，在桌宠右键 →「设置…」→「更换角色…」选择对应目录即可，路径会保存。

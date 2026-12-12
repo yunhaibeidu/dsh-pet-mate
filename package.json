@@ -1,6 +1,6 @@
 {
   "name": "dsh-pet-mate",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "A desktop pet mate for DeepSeek Harness: native Windows pet with in-bubble approvals and user-imported characters.",
   "license": "MIT",
   "author": "yunhaibeidu",
@@ -21,15 +21,20 @@
   ],
   "type": "module",
   "main": "./lib/index.js",
+  "icon": "./icon.png",
   "exports": {
     ".": "./lib/index.js",
     "./cordis.patch.yml": "./cordis.patch.yml",
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./icon": "./icon.png",
+    "./locale/*.json": "./locale/*.json"
   },
   "files": [
     "lib/",
     "runtime/",
     "cordis.patch.yml",
+    "icon.png",
+    "locale/*.json",
     "README.md",
     "LICENSE",
     "NOTICE"

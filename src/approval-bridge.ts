@@ -14,39 +14,61 @@ type PendingApproval = {
   resolve: (outcome: ApprovalOutcome) => void
   onAbort?: () => void
   signal?: AbortSignal
+  action: string
 }
 
 /**
- * Owns the DSH-side approval lifecycle. It only claims one approval at a
- * time, only while the helper is ready, and every lost channel fails closed.
- * The helper receives a coarse action label, never tool arguments or paths.
+ * How many approvals the pet owns at the same time. Approvals beyond this are
+ * delegated to DSH's own approval surface, so the user can still answer them.
+ */
+const MAX_PENDING = 3
+
+/**
+ * Owns the DSH-side approval lifecycle. It claims up to MAX_PENDING approvals
+ * so concurrent requests from one or several sessions are not dropped; the
+ * helper queues the cards and shows them one at a time. Every lost channel
+ * fails closed. The helper receives a coarse action label, never tool
+ * arguments or paths.
  */
 export class ApprovalBridge {
   private readonly pending = new Map<number, PendingApproval>()
   private nextRequestId = 0
 
-  public constructor(private readonly helper: HelperProcess) {}
+  public constructor(
+    private readonly helper: HelperProcess,
+    /** Durable session title, when already known, for the card's source line. */
+    private readonly sessionLabel?: (sessionId: string) => string | undefined,
+  ) {}
 
   public request(
     request: ApprovalRequest,
     next: () => Promise<ApprovalOutcome>,
   ): Promise<ApprovalOutcome> {
     const sessionId = request.agent?.session?.id
-    if (this.pending.size !== 0 || sessionId === undefined || !this.helper.ready) return next()
+    if (this.pending.size >= MAX_PENDING || sessionId === undefined || !this.helper.ready) return next()
     if (request.signal?.aborted) return Promise.resolve('cancelled')
 
     const requestId = ++this.nextRequestId
     const action = actionLabel(request.toolName ?? request.tool)
     const detail = approvalDetail(request)
+    const label = this.sessionLabel?.(sessionId)?.trim()
     return new Promise<ApprovalOutcome>((resolve) => {
-      const pending: PendingApproval = { resolve, signal: request.signal }
+      const pending: PendingApproval = { resolve, signal: request.signal, action }
       if (request.signal !== undefined) {
         pending.onAbort = () => this.settle(requestId, 'cancelled')
         request.signal.addEventListener('abort', pending.onAbort, { once: true })
       }
       this.pending.set(requestId, pending)
-      this.helper.send({ v: 1, kind: 'state', state: 'waiting', text: `等待审批：${action}` })
-      this.helper.send({ v: 1, kind: 'approval-request', requestId, action, ...(detail !== undefined ? { detail } : {}) })
+      this.sendWaiting()
+      this.helper.send({
+        v: 1,
+        kind: 'approval-request',
+        requestId,
+        action,
+        ...(detail !== undefined ? { detail } : {}),
+        ...(label !== undefined && label.length > 0 ? { session: label.slice(0, 40) } : {}),
+        pending: this.pending.size,
+      })
     })
   }
 
@@ -67,11 +89,28 @@ export class ApprovalBridge {
     if (pending.signal !== undefined && pending.onAbort !== undefined) {
       pending.signal.removeEventListener('abort', pending.onAbort)
     }
-    this.helper.send({ v: 1, kind: 'approval-resolved', requestId, outcome })
+    this.helper.send({
+      v: 1,
+      kind: 'approval-resolved',
+      requestId,
+      outcome,
+      remaining: this.pending.size,
+    })
     if (this.pending.size === 0) {
       this.helper.send({ v: 1, kind: 'state', state: 'idle', text: '已处理' })
+    } else {
+      this.sendWaiting()
     }
     pending.resolve(outcome)
+  }
+
+  /** Reflect the queue depth in the pet status line. */
+  private sendWaiting(): void {
+    if (this.pending.size === 0) return
+    const first = this.pending.values().next().value
+    const action = first?.action ?? ''
+    const text = this.pending.size > 1 ? `等待审批（${this.pending.size} 个）` : `等待审批：${action}`
+    this.helper.send({ v: 1, kind: 'state', state: 'waiting', text })
   }
 }
 
