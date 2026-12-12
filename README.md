@@ -1,5 +1,7 @@
 # dsh-pet-mate
 
+English | [中文](README.zh.md)
+
 A desktop pet mate for **DeepSeek Harness (DSH)**. Windows first.
 
 ## What works now
@@ -163,7 +165,7 @@ development. Without an asset the pet shows the placeholder circle.
 
 - DSH `0.2.2-rc.5` (tested; newer versions may need adapter changes)
 - Node.js `>= 22.19` for building the host plugin
-- .NET 10 SDK for the desktop helper (planned)
+- .NET 10 SDK only when rebuilding the desktop helper (the release is self-contained)
 
 ## Development
 
@@ -180,7 +182,7 @@ Windows 10/11 (x64). Tested on DSH `0.2.2-rc.5`; the bundle declares
 `>=0.2.2-rc.1 <0.3.0`. The desktop helper is self-contained, so no .NET runtime
 is needed.
 
-1. Get `dsh-pet-mate-0.1.1.tgz` from the release (or build it yourself).
+1. Get `dsh-pet-mate-0.1.2.tgz` from the release (or build it yourself).
 2. Install it through the DSH plugin page, or add it as a `file:` dependency of
    the profile, and enable **dsh-pet-mate**.
 3. Restart DSH. The pet appears; right-click it for **设置…**, double-click for
@@ -215,3 +217,4 @@ messages defined by this project.
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
