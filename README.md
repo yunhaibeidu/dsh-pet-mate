@@ -1,138 +1,102 @@
+中文 | [English](README.en.md)
+
 # dsh-pet-mate
 
-English | [中文](README.zh.md)
+**DeepSeek Harness (DSH)** 的桌面桌宠插件，Windows 优先。
 
-A desktop pet mate for **DeepSeek Harness (DSH)**. Windows first.
+## 现在可用的功能
 
-## What works now
+- 原生透明 Windows 桌宠（WPF, .NET 10）与托盘图标
+- 状态气泡由真实 DSH 会话事件驱动
+- 在桌宠气泡里批准/拒绝（紧凑卡片）；并发审批在卡片内排队，而不是退回 DSH 界面
+- 桌宠聊天：选择 DSH 会话、多行输入、流式回复
+- 自带角色：GIF / PNG 清单；素材留在本地
+- 自定义名字、隐藏时的完成/出错气泡、托盘快捷操作
+- 记忆屏幕位置；审批卡显示来源会话
+- 点击完成气泡打开聊天，并预选该会话
+- helper 看门狗：桌宠进程崩溃后由插件重新拉起
 
-- Native transparent Windows pet (WPF, .NET 10) with a tray icon
-- Status bubble driven by real DSH session events
-- Approve / reject from the pet bubble (compact card); concurrent approvals
-  queue up in the card instead of being pushed back to the DSH UI
-- Pet chat: pick a DSH session, multiline input, streamed reply
-- Bring your own character: GIF / PNG manifest; assets stay local
-- Custom pet name, completion/error bubbles while hidden, tray quick actions
-- Remembers its screen position; approval cards show which session asked
-- Clicking a completion bubble opens the chat preselected to that session
-- Helper watchdog: if the pet process dies, the plugin respawns it
+## 桌宠聊天
 
-## Pet chat
+双击桌宠打开小型输入气泡。气泡会列出本机 DSH 会话（id + 标题）供选择；Enter 发送，Esc 关闭。
+勾选 **固定跟随此会话** 后，桌宠只跟随该会话的状态，发送也发到那里，而不是跳到最近被操作的会话。
+固定状态保存在 `settings.json`，会话消失时自动清除。输入框是多行的：随文字增长，超过 110px 滚动，
+Shift+Enter 换行。助手文本流式进入气泡，回合结束后标记完成。**停止** 与 DSH 自己的停止按钮使用相同原因
+（`agent.cancel({ kind: 'user' })`）。最近 6 条对话只存在内存中（从不写盘），显示在输入框上方；
+模型本身仍然收到完整会话历史，这只是 UI 预览。文本仅通过本地 stdin/stdout JSON Lines 管道传输。
 
-Double-click the pet to open a small input bubble. The bubble lists local DSH
-sessions (id + title) so you can pick the target; Enter sends, Escape closes.
-Tick **固定跟随此会话** to pin the pet to one session: the status then only
-follows that session and sends go there, instead of jumping to whichever session
-was touched last. The pin is stored in `settings.json` and cleared if the session
-disappears. The input is multiline: it grows with the text, scrolls after 110px, and
-Shift+Enter inserts a newline. Assistant text streams into the bubble and the
-final turn is marked complete. **停止** cancels the turn with the same cause as
-DSH's own stop button (`agent.cancel({ kind: 'user' })`). The last six
-exchanges are kept in memory only (never written to disk) and shown above the
-input. The model already receives the full session history — the preview is
-UI-only. Text travels only over the local stdin/stdout JSON Lines pipe.
+## 通知与托盘
 
-## Notifications and tray
+桌宠可以隐藏，工作继续进行。隐藏后由托盘角落的小状态气泡代表：显示当前状态，agent 工作期间常驻，
+到达终态（已完成 / 出错）约 5 秒后淡出。点击气泡把桌宠叫回来。审批请求要么直接显示桌宠（默认），
+要么保持一条「需要审批」气泡，取决于 **设置 → 审批请求时自动显示桌宠**——审批会阻塞 agent，所以不会被静默。
+通知声音默认关闭，开启后跟随 Windows 声音方案。
 
-The pet can be hidden while work continues. Hiding it replaces it with a small
-status bubble in the tray corner: it shows the current status, stays while the
-agent is working, and fades out about five seconds after a terminal state
-(已完成 / 出错). Click the bubble to bring the pet back. An approval request
-either reveals the pet (default) or keeps a sticky 需要审批 bubble, according to
-**设置 → 审批请求时自动显示桌宠** — an approval blocks the agent, so it is never
-silent. Notification sound is off by default and follows the Windows sound
-scheme once enabled.
+托盘菜单提供 **打开聊天**、**设置…**、**显示/隐藏**、**重新加载角色**、**退出**；左键单击切换桌宠，
+悬停提示也会同步最新状态。桌宠会记住位置（设置 → 记住并恢复桌宠位置），点击完成气泡会打开聊天并
+预选刚结束的会话。审批卡可显示来源会话（设置 → 审批卡显示来源会话）。
 
-The tray menu offers **打开聊天**, **设置…**, **显示/隐藏**, **重新加载角色**,
-**退出**; a single left click toggles the pet, and the tooltip mirrors the latest
-status too. The pet remembers where you put it (设置 → 记住并恢复桌宠位置), and
-clicking a completion bubble opens the chat preselected to the session that
-finished. Approval cards can show their source session (设置 → 审批卡显示来源会话).
+设置里把声音分成两组：**事件通知音（完成 / 出错 / 审批）** 有独立开关和目录，
+**启动问候音（独立开关）** 可以单独静音。
 
-Settings groups the sounds explicitly: **事件通知音（完成 / 出错 / 审批）** with its
-own switch and folder, and **启动问候音（独立开关）** which can be muted on its own.
+没有角色素材时，桌宠是紧凑的深色卡片（只有名字 + 状态）；把 `character.json`、`character.gif`
+或 `frames/*.png` 放进角色目录，角色会自动出现。
 
-Without character assets the pet is a compact dark card (name + status only);
-drop `character.json`, `character.gif` or `frames/*.png` into the character
-folder and the character appears automatically.
+## 互动
 
-## Interactions
+快速点三下桌宠，它会在名字上方的小气泡里随机说一句台词，几秒后自动隐藏。单击切换角色变体，
+双击打开聊天——第三下会转成随机台词，而不是打开聊天。
 
-Three quick clicks on the pet make it say one random line in a small bubble
-above its name; the bubble hides itself after a few seconds. Clicking once
-cycles the character variant and double-clicking opens the chat — a third click
-turns the gesture into the random line instead of opening the chat.
+台词保存在 `%LOCALAPPDATA%\dsh-pet-mate\lines.txt`（纯文本，每行一句，最多 200 行、每行 80 字），
+也可以在 **设置 → 互动台词** 里编辑。没有该文件时使用内置默认台词。这里也是后续本地 AI 回复的占位：
+同一个气泡可以显示生成的文本。
 
-The lines live in `%LOCALAPPDATA%\dsh-pet-mate\lines.txt` (plain text, one line
-each, up to 200 lines, 80 characters each) and can also be edited under
-**设置 → 互动台词**. Without that file the built-in defaults are used. This is
-the placeholder for a later local-AI reply: the same bubble can show generated
-text.
+## 本地 AI（Ollama，可选）
 
-## Local AI (Ollama, optional)
+默认关闭。在 **设置 → 本地 AI** 里选择地址（默认 `http://127.0.0.1:11434`）和模型——
+下拉会列出已安装模型，**刷新** 重新读取，也可以手填任意模型名。开启后，三击会向本地模型要一句短话，
+而不是从 `lines.txt` 里挑；任何错误、超时或空回复都会回退到台词库。
 
-Off by default. Under **设置 → 本地 AI** choose the endpoint
-(`http://127.0.0.1:11434` by default) and the model — the picker lists the
-installed models, **刷新** re-reads them, and the box accepts any name. With it
-on, three clicks ask the local model for one short line instead of picking from
-`lines.txt`; any error, timeout or empty reply falls back to those lines.
+只会发送桌宠自己的闲聊上下文（系统提示 + 最近两轮）；DSH 会话、工具输出、文件和凭据永远不会发送，
+地址默认是本机。本机实测：`qwen2.5vl:3b`（已安装的最轻聊天模型）冷启动约 5 秒（含加载），
+显存 2.7 GB，100% GPU；热回复更快。想要更好的中文可以换 `qwen2.5:7b-instruct`，
+内存紧张时用 1.5B 级别模型。
 
-Only the pet's own chit-chat is sent (system prompt plus the last two
-exchanges); DSH sessions, tool output, files and credentials are never sent, and
-the endpoint is a local address by default. Measured on this machine:
-`qwen2.5vl:3b` (the lightest installed chat model) answers in ~5 s cold
-including load, 2.7 GB VRAM, 100% GPU; warm replies are faster. Switch to
-`qwen2.5:7b-instruct` for better Chinese, or a 1.5B-class model when memory is
-tight.
+## 通知音效（可选，本地）
 
-## Notification sounds (optional, local)
+本项目不打包、不下载任何音频。把 `greeting.wav`、`completed.wav`、`error.wav`、`approval.wav`
+（也支持 `.mp3` / `.wma`）放进 `%LOCALAPPDATA%\dsh-pet-mate\sounds`，或在 **设置 → 通知音效**
+里选择其他目录。`greeting` 在桌宠连接 DSH 时播放一次；其余在完成、出错、审批时触发。
+**启动问候音** 是独立开关（默认开），可以只静音启动问候；**通知声音**（默认关）控制完成/出错/审批。
+找不到文件时回退到 Windows 系统提示音，**试听** 会播放第一个找到的文件。
 
-The pet never bundles or downloads audio. Put `greeting.wav`, `completed.wav`,
-`error.wav` and `approval.wav` (also `.mp3` / `.wma`) into
-`%LOCALAPPDATA%\dsh-pet-mate\sounds`, or pick another folder under **设置 →
-通知音效**. `greeting` plays once when the pet connects to DSH; the others fire on
-completion, error and approval. **启动问候音** is an independent switch (default
-on), so the startup line can be muted while keeping the other sounds; **通知声音**
-(default off) gates completion/error/approval. Missing files fall back to the
-Windows system beep and **试听** plays the first one found.
+本机目录里的片段是用 `edge-tts`（微软晓伊神经音色，和 airvoz.com 提供的是同一个）在 `localai`
+conda 环境生成的；`sounds-bright` 是更明亮的版本，旧的 Windows 系统 TTS 版本在
+`sounds-yaoyao` 和 `sounds-huihui`。任何文件都可以替换成你自己的录音。
 
-The clips in this machine's folder were generated with `edge-tts` (Microsoft
-Xiaoyi neural voice — the same voice airvoz.com offers) from the `localai` conda
-environment; `sounds-bright` holds a brighter variant, while the older Windows
-system-TTS sets live in `sounds-yaoyao` and `sounds-huihui`. Any file can be
-replaced with any recording.
+## 图标
 
-## Icon
+bundle 导出 `icon.png`（插件管理/设置里可见），桌面 helper 自带托盘用 `icon.ico`
+（16/24/32 用脸部特写，更大尺寸用整图）。托盘图标可在 **设置 → 托盘图标** 里换成用户自己的 `.ico`
+（路径存于 `settings.json`），重装后仍保留；插件页图标始终来自 bundle。
 
-The bundle exports `icon.png` (visible in Plugin Manager / Settings) and the
-desktop helper ships `icon.ico` for the tray (16/24/32 use a face close-up, larger
-sizes the full tile). The tray icon is user-selectable under **设置 → 托盘图标**
-(a local `.ico` path stored in `settings.json`), so a personal icon survives
-reinstalls; the plugin-page icon always comes from the bundle.
+本仓库的图标素材由项目作者提供；发布前请确认你有再分发权，若使用其他素材请替换文件。
 
-The artwork in this repository was supplied by the project owner; confirm
-redistribution rights before publishing it, and replace the files if you use
-different art.
+## 角色素材
 
-## Character assets
+本仓库**不打包**任何角色美术。用户把自己拥有的 GIF / PNG 放在本机；这些文件留在本地，永远不进入发布包。
+不要分发你没有权利的素材。
 
-This repository does **not** bundle any character art. Users place their own
-GIF / PNG on the local machine; those files stay local and are never part of a
-release. Do not redistribute artwork you do not own.
+当前实现会读取：
 
-The first implementation reads:
+- `%LOCALAPPDATA%\dsh-pet-mate\character\character.json` 及其 PNG `actions`（首选，旧版宠物工具生成的格式），
+- `%LOCALAPPDATA%\dsh-pet-mate\character\character.gif`，或
+- `%LOCALAPPDATA%\dsh-pet-mate\character\frames\*.png`（按文件名排序）。
 
-- `%LOCALAPPDATA%\dsh-pet-mate\character\character.json` + its PNG
-  `actions` (preferred; this is the format made by the earlier pet tooling),
-- `%LOCALAPPDATA%\dsh-pet-mate\character\character.gif`, or
-- `%LOCALAPPDATA%\dsh-pet-mate\character\frames\*.png` (sorted by name).
+清单里的动作名对应 DSH 状态：`idle`、`thinking`、`working`、`responding`、`waiting`、`success`、
+`error`、`disconnected`。
 
-The manifest's action names map to DSH states: `idle`, `thinking`, `working`,
-`responding`, `waiting`, `success`, `error`, `disconnected`.
-
-To give one state several animations, make that action an **array of clips**
-or add a `variants` object. One clip is chosen at random each time the state is
-entered:
+想让一个状态有多个动画，可以把该动作写成**片段数组**，或添加 `variants` 对象；每次进入该状态时随机选一个片段：
 
 ```json
 "variants": {
@@ -143,78 +107,61 @@ entered:
 }
 ```
 
-The character is transparent on the desktop. Use the mouse wheel over the pet
-to resize it from 80 to 360 px. Right-click the pet for **设置…**: pet name,
-character size, background color, background opacity, show name/status,
-**更换角色…** (pick any folder with a character manifest), notification sound,
-**审批请求时自动显示桌宠**, and **重新加载角色** (after adding frames without
-restarting DSH). Settings are stored in
-`%LOCALAPPDATA%\dsh-pet-mate\settings.json`.
+角色在桌面上是透明背景。把鼠标悬停在桌宠上滚动滚轮可将它从 80px 缩放到 360px。右键桌宠打开
+**设置…**：名字、角色大小、背景色、背景不透明度、显示名字/状态、**更换角色…**（选择含清单的任意目录）、
+通知声音、**审批请求时自动显示桌宠**、**重新加载角色**（添加帧后无需重启 DSH）。设置保存在
+`%LOCALAPPDATA%\dsh-pet-mate\settings.json`。
 
-A five-state package is enough: `idle`, `thinking`, `working`, `waiting`,
-`success`. Missing `responding`/`thinking-working`/`question`/`error`/
-`disconnected` actions fall back as documented in
-[`docs/character-states.md`](docs/character-states.md). Do **not** convert the
-PNG sequences to GIF for the plugin — GIF has only 1-bit transparency and
-causes jagged edges; use GIF only for sharing.
+五个状态的素材包就够用：`idle`、`thinking`、`working`、`waiting`、`success`。缺失的
+`responding`/`thinking-working`/`question`/`error`/`disconnected` 会按
+[`docs/character-states.md`](docs/character-states.md) 里的回退规则处理。**不要**把 PNG 序列转成 GIF
+给插件用——GIF 只有 1 位透明度，边缘会有锯齿；GIF 只用于分享。
 
-The `DSH_PETMATE_CHARACTER_DIR` environment variable overrides that directory for
-development. Without an asset the pet shows the placeholder circle.
+开发时可以用环境变量 `DSH_PETMATE_CHARACTER_DIR` 覆盖该目录。没有素材时桌宠显示紧凑卡片。
 
-## Requirements
+## 环境要求
 
-- DSH `0.2.2-rc.5` (tested; newer versions may need adapter changes)
-- Node.js `>= 22.19` for building the host plugin
-- .NET 10 SDK only when rebuilding the desktop helper (the release is self-contained)
+- DSH `0.2.2-rc.5`（已测试；更新版本可能需要适配）
+- Node.js `>= 22.19`（构建宿主插件）
+- .NET 10 SDK（仅在重新构建桌面端时需要；发布包已自包含）
 
-## Development
+## 开发
 
 ```bash
 npm install
 npm run build
 ```
 
-The host entry is `src/index.ts`; the built output goes to `lib/`.
+宿主入口是 `src/index.ts`，构建输出到 `lib/`。
 
-## Install
+## 安装
 
-Windows 10/11 (x64). Tested on DSH `0.2.2-rc.5`; the bundle declares
-`>=0.2.2-rc.1 <0.3.0`. The desktop helper is self-contained, so no .NET runtime
-is needed.
+Windows 10/11 (x64)。测试于 DSH `0.2.2-rc.5`；bundle 声明 `>=0.2.2-rc.1 <0.3.0`。
+桌面 helper 自包含，不需要安装 .NET 运行时。
 
-1. Get `dsh-pet-mate-0.1.2.tgz` from the release (or build it yourself).
-2. Install it through the DSH plugin page, or add it as a `file:` dependency of
-   the profile, and enable **dsh-pet-mate**.
-3. Restart DSH. The pet appears; right-click it for **设置…**, double-click for
-   chat.
+1. 从 Release 下载 `dsh-pet-mate-0.1.3.tgz`（或自行构建）。
+2. 在 DSH 插件页安装，或作为 profile 的 `file:` 依赖，并启用 **dsh-pet-mate**。
+3. 重启 DSH。桌宠出现；右键 **设置…**，双击聊天。
 
-The helper is unsigned, so Windows SmartScreen may prompt on the first launch.
-The plugin makes no network calls; the optional local AI talks to Ollama on
-`127.0.0.1` only.
+helper 未签名，首次启动时 Windows SmartScreen 可能提示。插件不发起网络请求；
+可选的本地 AI 只与 `127.0.0.1` 上的 Ollama 通信。
 
-## Distribution and market
+## 分发与市场
 
-This project is not listed in a market yet. The native WPF helper is large, so
-the distribution choice matters:
+本项目尚未上架任何市场。原生 WPF helper 体积较大，分发方式需要权衡：
 
-- GitHub Release `.tgz` + installer, like the original `dsh-png-pet`;
-- a small npm package that downloads the helper on first run, with the user's
-  consent;
-- a web-only pet for market listing, with the native Windows pet distributed
-  separately.
+- GitHub Release `.tgz` + 安装说明（与原版 `dsh-png-pet` 类似）；
+- 一个小 npm 包，首次运行时经用户同意下载 helper；
+- 仅 Web 版桌宠用于市场上架，原生 Windows 版单独分发。
 
-The bundle layout follows the DSH plugin format. A market index entry needs a
-valid `engines.dsh`, a built `lib/`, and an install target (npm, or a
-commit-pinned Git URL).
+bundle 结构遵循 DSH 插件格式。市场索引条目需要有效的 `engines.dsh`、构建好的 `lib/`，
+以及安装源（npm，或固定 commit 的 Git URL）。
 
-## Privacy
+## 隐私
 
-The pet is intended to be local-only. It must not read credentials, prompts,
-tool arguments, or conversation history beyond what DSH explicitly exposes for
-the selected session. The desktop helper only receives the bounded protocol
-messages defined by this project.
+桌宠设计为本地运行。除了 DSH 针对所选会话显式暴露的内容，它不应读取凭据、提示词、工具参数或对话历史。
+桌面 helper 只接收本项目定义的有边界协议消息。
 
-## License
+## 许可证
 
-MIT. See [LICENSE](LICENSE).
-
+MIT，见 [LICENSE](LICENSE)。
