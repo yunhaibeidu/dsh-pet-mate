@@ -163,7 +163,7 @@ development. Without an asset the pet shows the placeholder circle.
 
 ## Requirements
 
-- DSH `0.2.2-rc.5` (tested; newer versions may need adapter changes)
+- DSH 0.3.x (the bundle declares `>=0.2.2-rc.1 <0.4.0`)
 - Node.js `>= 22.19` for building the host plugin
 - .NET 10 SDK only when rebuilding the desktop helper (the release is self-contained)
 
@@ -178,11 +178,11 @@ The host entry is `src/index.ts`; the built output goes to `lib/`.
 
 ## Install
 
-Windows 10/11 (x64). Tested on DSH `0.2.2-rc.5`; the bundle declares
-`>=0.2.2-rc.1 <0.3.0`. The desktop helper is self-contained, so no .NET runtime
+Windows 10/11 (x64). For DSH 0.3.x; the bundle declares
+`>=0.2.2-rc.1 <0.4.0`. The desktop helper is self-contained, so no .NET runtime
 is needed.
 
-1. Get `dsh-pet-mate-0.1.3.tgz` from the release (or build it yourself).
+1. Install from npm: `npm install @yunhaibeidu/dsh-pet-mate` (recommended), or get `dsh-pet-mate-0.1.4.tgz` from the GitHub release (or build it yourself).
 2. Install it through the DSH plugin page, or add it as a `file:` dependency of
    the profile, and enable **dsh-pet-mate**.
 3. Restart DSH. The pet appears; right-click it for **设置…**, double-click for
@@ -194,18 +194,11 @@ The plugin makes no network calls; the optional local AI talks to Ollama on
 
 ## Distribution and market
 
-This project is not listed in a market yet. The native WPF helper is large, so
-the distribution choice matters:
+- npm: `@yunhaibeidu/dsh-pet-mate` (includes the self-contained Windows helper; ~70 MB tarball).
+- Or get the `.tgz` from the GitHub release (or build it yourself).
 
-- GitHub Release `.tgz` + installer, like the original `dsh-png-pet`;
-- a small npm package that downloads the helper on first run, with the user's
-  consent;
-- a web-only pet for market listing, with the native Windows pet distributed
-  separately.
-
-The bundle layout follows the DSH plugin format. A market index entry needs a
-valid `engines.dsh`, a built `lib/`, and an install target (npm, or a
-commit-pinned Git URL).
+Not yet listed in a DSH plugin market. The bundle follows the DSH plugin format;
+`engines.dsh` is `>=0.2.2-rc.1 <0.4.0`, and the built `lib/` is included.
 
 ## Privacy
 
