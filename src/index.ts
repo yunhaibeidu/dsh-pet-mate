@@ -27,7 +27,7 @@ type PetContext = {
         request: ApprovalRequest,
         next: () => Promise<ApprovalOutcome>,
       ) => Promise<ApprovalOutcome>,
-      prepend?: boolean,
+      options?: { prepend?: boolean },
     ): unknown
     (name: 'session/event', listener: (session: unknown, event: unknown) => void): unknown
     (name: 'session/disposed', listener: (session: unknown) => void): unknown
@@ -111,6 +111,6 @@ export function apply(ctx: PetContext): void {
     helper.start()
   }
 
-  ctx.on?.('approval/request', (request, next) => bridge.request(request, next), true)
+  ctx.on?.('approval/request', (request, next) => bridge.request(request, next), { prepend: true })
   status.start(ctx)
 }

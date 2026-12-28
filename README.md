@@ -121,7 +121,7 @@ bundle 导出 `icon.png`（插件管理/设置里可见），桌面 helper 自�
 
 ## 环境要求
 
-- DSH 0.3.x（bundle 声明 `>=0.2.2-rc.1 <0.4.0`）
+- DSH 0.4.x（bundle 声明 `>=0.4.0-rc.1 <0.5.0`）
 - Node.js `>= 22.19`（构建宿主插件）
 - .NET 10 SDK（仅在重新构建桌面端时需要；发布包已自包含）
 
@@ -136,10 +136,10 @@ npm run build
 
 ## 安装
 
-Windows 10/11 (x64)。适用于 DSH 0.3.x；bundle 声明 `>=0.2.2-rc.1 <0.4.0`。
+Windows 10/11 (x64)。适用于 DSH 0.4.x；bundle 声明 `>=0.4.0-rc.1 <0.5.0`。
 桌面 helper 自包含，不需要安装 .NET 运行时。
 
-1. 从 npm 安装 `@yunhaibeidu/dsh-pet-mate`（推荐），或从 GitHub Release 下载 `dsh-pet-mate-0.1.4.tgz`（或自行构建）。
+1. 从 npm 安装 `@yunhaibeidu/dsh-pet-mate`（推荐），或从 GitHub Release 下载 `dsh-pet-mate-0.1.5.tgz`（或自行构建）。
 2. 在 DSH 插件页安装，或作为 profile 的 `file:` 依赖，并启用 **dsh-pet-mate**。
 3. 重启 DSH。桌宠出现；右键 **设置…**，双击聊天。
 
@@ -152,7 +152,7 @@ helper 未签名，首次启动时 Windows SmartScreen 可能提示。插件不�
 - 或从 GitHub Release 下载 `.tgz`（或自行构建）。
 
 尚未上架 DSH 插件市场。bundle 结构遵循 DSH 插件格式；`engines.dsh` 为
-`>=0.2.2-rc.1 <0.4.0`，包含构建好的 `lib/`。
+`>=0.4.0-rc.1 <0.5.0`，包含构建好的 `lib/`。
 
 ## 隐私
 

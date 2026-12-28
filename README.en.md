@@ -163,7 +163,7 @@ development. Without an asset the pet shows the placeholder circle.
 
 ## Requirements
 
-- DSH 0.3.x (the bundle declares `>=0.2.2-rc.1 <0.4.0`)
+- DSH 0.4.x (the bundle declares `>=0.4.0-rc.1 <0.5.0`)
 - Node.js `>= 22.19` for building the host plugin
 - .NET 10 SDK only when rebuilding the desktop helper (the release is self-contained)
 
@@ -178,11 +178,11 @@ The host entry is `src/index.ts`; the built output goes to `lib/`.
 
 ## Install
 
-Windows 10/11 (x64). For DSH 0.3.x; the bundle declares
-`>=0.2.2-rc.1 <0.4.0`. The desktop helper is self-contained, so no .NET runtime
+Windows 10/11 (x64). For DSH 0.4.x; the bundle declares
+`>=0.4.0-rc.1 <0.5.0`. The desktop helper is self-contained, so no .NET runtime
 is needed.
 
-1. Install from npm: `npm install @yunhaibeidu/dsh-pet-mate` (recommended), or get `dsh-pet-mate-0.1.4.tgz` from the GitHub release (or build it yourself).
+1. Install from npm: `npm install @yunhaibeidu/dsh-pet-mate` (recommended), or get `dsh-pet-mate-0.1.5.tgz` from the GitHub release (or build it yourself).
 2. Install it through the DSH plugin page, or add it as a `file:` dependency of
    the profile, and enable **dsh-pet-mate**.
 3. Restart DSH. The pet appears; right-click it for **设置…**, double-click for
@@ -198,7 +198,7 @@ The plugin makes no network calls; the optional local AI talks to Ollama on
 - Or get the `.tgz` from the GitHub release (or build it yourself).
 
 Not yet listed in a DSH plugin market. The bundle follows the DSH plugin format;
-`engines.dsh` is `>=0.2.2-rc.1 <0.4.0`, and the built `lib/` is included.
+`engines.dsh` is `>=0.4.0-rc.1 <0.5.0`, and the built `lib/` is included.
 
 ## Privacy
 
