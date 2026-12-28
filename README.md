@@ -143,6 +143,14 @@ Windows 10/11 (x64)。适用于 DSH 0.4.x；bundle 声明 `>=0.4.0-rc.1 <0.5.0`�
 2. 在 DSH 插件页安装，或作为 profile 的 `file:` 依赖，并启用 **dsh-pet-mate**。
 3. 重启 DSH。桌宠出现；右键 **设置…**，双击聊天。
 
+### 通过 DSH 自定义插件索引安装
+
+DSH 的“发现”使用**自定义插件索引**，不内置索引源。本仓库提供索引文件：
+
+`https://raw.githubusercontent.com/yunhaibeidu/dsh-pet-mate/main/market/index.json`
+
+在 DSH 中打开 **插件 → 实验性插件 → 开启「自定义插件索引」→ 发现 → 添加索引源**，粘贴上面的 URL 后搜索 **DSH Pet Mate** / `dsh-pet-mate`，安装 `@yunhaibeidu/dsh-pet-mate@0.1.5`。索引收录不是官方审核市场收录，需要使用者手动添加索引源。
+
 helper 未签名，首次启动时 Windows SmartScreen 可能提示。插件不发起网络请求；
 可选的本地 AI 只与 `127.0.0.1` 上的 Ollama 通信。
 
@@ -151,8 +159,7 @@ helper 未签名，首次启动时 Windows SmartScreen 可能提示。插件不�
 - npm：`@yunhaibeidu/dsh-pet-mate`（包含自包含的 Windows helper，压缩包约 70 MB）。
 - 或从 GitHub Release 下载 `.tgz`（或自行构建）。
 
-尚未上架 DSH 插件市场。bundle 结构遵循 DSH 插件格式；`engines.dsh` 为
-`>=0.4.0-rc.1 <0.5.0`，包含构建好的 `lib/`。
+DSH 不内置索引源；本仓库提供一个自定义插件索引（见上文），需要手动添加 URL，并非官方审核市场收录。bundle 结构遵循 DSH 插件格式；`engines.dsh` 为 `>=0.4.0-rc.1 <0.5.0`，包含构建好的 `lib/`。
 
 ## 隐私
 

@@ -188,6 +188,14 @@ is needed.
 3. Restart DSH. The pet appears; right-click it for **设置…**, double-click for
    chat.
 
+### Install via a DSH custom plugin index
+
+The DSH **Discover** tab reads custom plugin indexes; DSH ships no index source. This repository provides one:
+
+`https://raw.githubusercontent.com/yunhaibeidu/dsh-pet-mate/main/market/index.json`
+
+In DSH open **Plugins → Experimental plugins → enable “Custom plugin index” → Discover → Add index source**, paste the URL, then search **DSH Pet Mate** / `dsh-pet-mate` and install `@yunhaibeidu/dsh-pet-mate@0.1.5`. This is a self-published index, not an official reviewed marketplace listing; users must add the index source themselves.
+
 The helper is unsigned, so Windows SmartScreen may prompt on the first launch.
 The plugin makes no network calls; the optional local AI talks to Ollama on
 `127.0.0.1` only.
@@ -197,7 +205,7 @@ The plugin makes no network calls; the optional local AI talks to Ollama on
 - npm: `@yunhaibeidu/dsh-pet-mate` (includes the self-contained Windows helper; ~70 MB tarball).
 - Or get the `.tgz` from the GitHub release (or build it yourself).
 
-Not yet listed in a DSH plugin market. The bundle follows the DSH plugin format;
+DSH ships no index source; this repository provides a self-published custom index (see above) that users must add manually. It is not an official reviewed marketplace listing. The bundle follows the DSH plugin format;
 `engines.dsh` is `>=0.4.0-rc.1 <0.5.0`, and the built `lib/` is included.
 
 ## Privacy
