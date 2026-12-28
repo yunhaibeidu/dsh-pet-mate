@@ -1,0 +1,27 @@
+{
+  "format": 1,
+  "title": { "en": "yunhaibeidu plugins", "zh": "yunhaibeidu 插件" },
+  "description": { "en": "Plugins published by yunhaibeidu", "zh": "yunhaibeidu 发布的 DSH 插件" },
+  "plugins": [
+    {
+      "name": "@yunhaibeidu/dsh-pet-mate",
+      "title": { "en": "DSH Pet Mate", "zh": "DSH 桌宠伴侣" },
+      "description": {
+        "en": "A desktop pet mate for DeepSeek Harness: native Windows pet with in-bubble approvals, pet chat, custom characters, voice and more.",
+        "zh": "DeepSeek Harness 的 Windows 桌面桌宠：审批气泡、宠物聊天、自定义角色、语音等。"
+      },
+      "icon": "../icon.png",
+      "author": "yunhaibeidu",
+      "homepage": "https://github.com/yunhaibeidu/dsh-pet-mate#readme",
+      "repository": { "url": "https://github.com/yunhaibeidu/dsh-pet-mate" },
+      "versions": [
+        {
+          "version": "0.1.5",
+          "publishTimestamp": 1798406365,
+          "source": { "type": "npm" },
+          "engines": { "dsh": ">=0.4.0-rc.1 <0.5.0" }
+        }
+      ]
+    }
+  ]
+}
